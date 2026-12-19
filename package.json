@@ -1,0 +1,57 @@
+{
+  "name": "slinky-desktop",
+  "productName": "Slinky Desktop",
+  "version": "1.0.0",
+  "description": "Interface de abas e janelas, com painel de modelo, contexto e uso do plano, para o Claude Code (projeto independente)",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/transcript.test.js test/skills.test.js test/claude-path.test.js",
+    "dist:dir": "electron-builder --dir --publish never",
+    "dist": "electron-builder --win nsis --publish never"
+  },
+  "license": "MIT",
+  "type": "commonjs",
+  "dependencies": {
+    "@lydell/node-pty": "1.2.0-beta.19",
+    "@xterm/addon-fit": "0.11.0",
+    "@xterm/xterm": "6.0.0"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "local.slinkydesktop",
+    "productName": "Slinky Desktop",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "node_modules/**/*",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "node_modules/@lydell/**/*"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  },
+  "author": "Slinky Desktop contributors",
+  "keywords": [
+    "claude",
+    "claude-code",
+    "terminal",
+    "electron",
+    "windows"
+  ]
+}

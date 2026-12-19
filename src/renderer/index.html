@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>Slinky Desktop</title>
+  <link rel="stylesheet" href="../../node_modules/@xterm/xterm/css/xterm.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+
+  <aside id="sidebar" aria-label="Sessões e projetos">
+    <div class="side-head drag">
+      <span class="brand">Slinky Desktop</span>
+      <span id="win-label" class="muted" hidden></span>
+    </div>
+    <div class="side-actions">
+      <button id="btn-new" class="new" title="Nova sessão avulsa (Ctrl+T)"><span class="plus" aria-hidden="true">+</span> Nova sessão</button>
+      <button id="btn-open" class="icon" title="Abrir outra pasta (Ctrl+O)" aria-label="Abrir outra pasta">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 5.5A1.5 1.5 0 0 1 3.5 4h2.6l1.4 1.5h5A1.5 1.5 0 0 1 14 7v4.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+      </button>
+      <button id="btn-newwin" class="icon" title="Nova janela (Ctrl+Shift+N)" aria-label="Nova janela">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 6v4M6 8h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <nav class="side-scroll">
+      <div class="side-label">Nesta janela</div>
+      <div id="s-sessions"></div>
+      <div class="side-label">Projetos</div>
+      <div id="s-projects"></div>
+    </nav>
+
+    <div class="side-foot">
+      <div class="plan-mini" id="plan-mini">
+        <div class="pm-row"><span>Plano total · 5 horas</span><b id="pm-5" class="mono">—</b></div>
+        <div class="meter thin"><div id="pm-5-bar"></div></div>
+        <div class="pm-row"><span>Plano total · semana</span><b id="pm-7" class="mono">—</b></div>
+        <div class="meter thin"><div id="pm-7-bar"></div></div>
+      </div>
+      <button id="btn-theme" class="ghost" title="Alternar tema">Tema: automático</button>
+    </div>
+  </aside>
+
+  <section id="stage">
+    <header id="topbar" class="drag">
+      <button id="btn-side" class="icon" title="Mostrar ou ocultar a barra lateral (Ctrl+B)" aria-label="Barra lateral">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6 3v10" stroke="currentColor" stroke-width="1.5"/></svg>
+      </button>
+      <div class="crumb">
+        <span id="tb-title" class="tb-title">Nova sessão</span>
+        <span id="tb-path" class="tb-path mono"></span>
+      </div>
+      <div class="spacer"></div>
+      <div id="tb-chips" class="chips-top" hidden>
+        <span class="chip" title="Modelo desta sessão"><span id="chip-model">—</span></span>
+        <span class="chip" title="Modelo do advisor">advisor <b id="chip-advisor">—</b></span>
+        <span class="chip ctx" title="Contexto usado"><i class="mini"><b id="chip-ctx-bar"></b></i><span id="chip-ctx-txt" class="mono">—</span></span>
+      </div>
+      <button id="btn-palette" class="soft" title="Escolher uma skill (Ctrl+K)">Skills <kbd>Ctrl K</kbd></button>
+      <button id="btn-panel" class="icon" title="Detalhes da sessão (Ctrl+J)" aria-label="Detalhes da sessão">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 3v10" stroke="currentColor" stroke-width="1.5"/></svg>
+      </button>
+      <div class="winctl-space" aria-hidden="true"></div>
+    </header>
+
+    <main id="content">
+      <section id="home" class="view">
+        <div class="home-wrap">
+          <h1 class="greet">Por onde começamos?</h1>
+          <form id="open-form" autocomplete="off">
+            <div class="composer">
+              <textarea id="prompt-input" rows="2" spellcheck="true" aria-label="Mensagem para começar uma sessão" placeholder="Descreva o que você quer fazer. Enter inicia uma sessão avulsa com essa mensagem."></textarea>
+              <button type="submit" class="primary" title="Inicia uma sessão avulsa (Enter)">Iniciar</button>
+            </div>
+            <div id="open-error" class="error" role="alert" hidden></div>
+            <div class="quick">
+              <button type="button" id="btn-pick" title="Escolher uma pasta de projeto e abrir uma sessão nela">Abrir projeto…</button>
+              <button type="button" id="btn-home-win">Nova janela</button>
+              <span class="muted small">Também dá para arrastar uma pasta para esta tela.</span>
+            </div>
+          </form>
+          <div id="alert-claude" class="alert" hidden></div>
+
+          <h2>Projetos fixados</h2>
+          <div id="tiles" class="tiles"></div>
+
+          <h2>Recentes</h2>
+          <div id="recents" class="list"></div>
+        </div>
+      </section>
+
+      <section id="workspace" class="view" hidden>
+        <div id="terms"></div>
+
+        <aside id="panel" aria-label="Detalhes da sessão">
+          <div class="p-head">Detalhes</div>
+          <section class="p-sec" data-sec="ctx">
+            <header class="p-sec-h"><h3>Contexto</h3><button type="button" class="fold-btn" aria-expanded="true" title="Minimizar" aria-label="Minimizar Contexto"></button></header>
+            <div class="p-body">
+              <div class="p-big"><span id="m-ctx-pct" class="mono">—</span><span class="muted">do contexto</span></div>
+              <div class="meter"><div id="m-ctx-bar"></div></div>
+              <div id="m-ctx-text" class="mono muted small">indisponível</div>
+              <div id="m-ctx-note" class="muted small"></div></div>
+          </section>
+          <section class="p-sec" data-sec="sess">
+            <header class="p-sec-h"><h3>Sessão</h3><button type="button" class="fold-btn" aria-expanded="true" title="Minimizar" aria-label="Minimizar Sessão"></button></header>
+            <div class="p-body">
+              <div class="kv"><span>Modelo</span><b id="m-model" class="mono">—</b></div>
+              <div class="kv"><span>Advisor</span><b id="m-advisor" class="mono">—</b></div>
+              <div class="kv"><span>Pasta</span><b id="m-cwd" class="mono path">—</b></div></div>
+          </section>
+          <section class="p-sec" data-sec="franq">
+            <header class="p-sec-h"><h3>Franquia usada por esta sessão</h3><button type="button" class="fold-btn" aria-expanded="true" title="Minimizar" aria-label="Minimizar Franquia usada por esta sessão"></button></header>
+            <div class="p-body">
+              <div class="kv"><span>5 horas</span><b id="m-p5" class="mono">—</b></div>
+              <div class="meter thin"><div id="m-p5-bar"></div></div>
+              <div class="kv"><span>Semana</span><b id="m-p7" class="mono">—</b></div>
+              <div class="meter thin"><div id="m-p7-bar"></div></div>
+              <div id="m-plan-hint" class="muted small">Desde que a sessão começou. Inclui outras sessões que estiverem ativas ao mesmo tempo. O total da conta fica na barra lateral.</div></div>
+          </section>
+          <section class="p-sec" data-sec="tok">
+            <header class="p-sec-h"><h3>Tokens e custo</h3><button type="button" class="fold-btn" aria-expanded="true" title="Minimizar" aria-label="Minimizar Tokens e custo"></button></header>
+            <div class="p-body">
+              <div class="kv"><span>Entrada</span><b id="t-in" class="mono">—</b></div>
+              <div class="kv"><span>Saída</span><b id="t-out" class="mono">—</b></div>
+              <div class="kv"><span>Cache lido</span><b id="t-cr" class="mono">—</b></div>
+              <div class="kv"><span>Cache criado</span><b id="t-cc" class="mono">—</b></div>
+              <div class="kv"><span>Custo da sessão</span><b id="c-sess" class="mono">—</b></div>
+              <div class="kv"><span>Custo de hoje</span><b id="c-day" class="mono">—</b></div>
+              <div class="muted small">Custo equivalente de API, não é cobrança.</div></div>
+          </section>
+          <section class="p-sec" data-sec="skills">
+            <header class="p-sec-h"><h3>Skills <span id="sk-count" class="badge" hidden></span></h3><button type="button" class="fold-btn" aria-expanded="true" title="Minimizar" aria-label="Minimizar Skills"></button></header>
+            <div class="p-body">
+              <div class="sub">Em uso nesta sessão</div>
+              <div id="sk-used" class="chips"></div>
+              <div class="sub">Disponíveis <span class="muted">· marque para usar, desmarque para parar</span></div>
+              <input id="sk-search" type="search" placeholder="Filtrar skills" aria-label="Filtrar skills">
+              <div id="sk-list" class="sk-list"></div></div>
+          </section>
+          <section class="p-sec" data-sec="cmds">
+            <header class="p-sec-h"><h3>Comandos</h3><button type="button" class="fold-btn" aria-expanded="true" title="Minimizar" aria-label="Minimizar Comandos"></button></header>
+            <div class="p-body">
+              <div class="cmds">
+                <button data-cmd="/clear">/clear</button>
+                <button data-cmd="/compact">/compact</button>
+                <button data-cmd="/model">/model</button>
+                <button data-cmd="/usage">/usage</button>
+              </div></div>
+          </section>
+        </aside>
+      </section>
+    </main>
+  </section>
+</div>
+
+<div id="palette" class="overlay" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-label="Escolher skill">
+    <input id="pal-input" type="text" placeholder="Digite o nome de uma skill" aria-label="Buscar skill" autocomplete="off" spellcheck="false">
+    <div id="pal-list" role="listbox"></div>
+    <div class="hint muted">Enter coloca <span class="mono">/skill</span> na linha do Claude. Esc fecha.</div>
+  </div>
+</div>
+
+<div id="confirm" class="overlay" hidden>
+  <div class="dialog confirm" role="alertdialog" aria-modal="true" aria-labelledby="cf-title" aria-describedby="cf-text">
+    <h2 id="cf-title">Fechar esta janela?</h2>
+    <p id="cf-text"></p>
+    <ul id="cf-list" class="cf-list"></ul>
+    <p class="muted small">As conversas continuam salvas no histórico do Claude e podem ser retomadas depois.</p>
+    <div class="cf-actions">
+      <button type="button" id="cf-cancel">Cancelar</button>
+      <button type="button" id="cf-ok" class="danger-solid">Encerrar sessões</button>
+    </div>
+  </div>
+</div>
+
+<div id="ctxmenu" class="menu" role="menu" hidden></div>
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script src="../../node_modules/@xterm/xterm/lib/xterm.js"></script>
+<script src="../../node_modules/@xterm/addon-fit/lib/addon-fit.js"></script>
+<script src="renderer.js"></script>
+</body>
+</html>
