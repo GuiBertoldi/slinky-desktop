@@ -1,5 +1,5 @@
 'use strict';
-process.env.SLINKY_TEST_EXE = 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe';
+process.env.SLINKY_TEST_EXE = process.env.SLINKY_TEST_EXE || 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe'; // no Linux: SLINKY_TEST_EXE=/bin/bash
 process.env.SLINKY_TEST_CONFIRM = '1';
 const { app, BrowserWindow } = require('electron');
 const fs = require('fs'), path = require('path'), os = require('os');

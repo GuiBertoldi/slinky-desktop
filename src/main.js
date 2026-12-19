@@ -88,8 +88,8 @@ function prepareBridge() {
   fs.copyFileSync(path.join(__dirname, 'statusbridge.js'), nodeBridge);
   fs.copyFileSync(path.join(__dirname, 'statusbridge.ps1'), psBridge);
   const settings = path.join(dir, 'claude-settings.json');
-  const bridge = bridgeCommand({ nodeBridge, psBridge });
-  // Sem node e sem PowerShell nao ha barra de status: o painel usa so o historico da conversa.
+  const bridge = bridgeCommand({ nodeBridge, psBridge, execPath: process.execPath });
+  // Sem nenhuma das opcoes nao ha barra de status: o painel usa so o historico da conversa.
   const cfg = bridge.command ? { statusLine: { type: 'command', command: bridge.command } } : {};
   fs.writeFileSync(settings, JSON.stringify(cfg, null, 2));
   return settings;

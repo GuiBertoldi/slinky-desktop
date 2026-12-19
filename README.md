@@ -4,7 +4,7 @@ Uma interface de desktop para o **[Claude Code](https://code.claude.com/docs)**:
 
 > **Projeto independente.** Não é afiliado, patrocinado nem aprovado pela Anthropic. "Claude" e "Claude Code" são marcas da Anthropic. O Slinky Desktop não substitui o Claude Code: ele abre o seu Claude Code instalado dentro de uma janela própria.
 
-*English summary: a Windows desktop app (Electron) that runs your installed Claude Code inside tabbed and multi-window terminals, with a side panel for model, context and plan usage. You need Claude Code installed and logged in. See "Requisitos".*
+*English summary: a Windows and Linux desktop app (Electron) that runs your installed Claude Code inside tabbed and multi-window terminals, with a side panel for model, context and plan usage. You need Claude Code installed and logged in. See "Requisitos".*
 
 ## O que ele faz
 
@@ -18,28 +18,56 @@ Uma interface de desktop para o **[Claude Code](https://code.claude.com/docs)**:
 
 ## Requisitos
 
-1. **Windows 10 ou 11 (x64).** É a única plataforma testada. Mac e Linux podem funcionar rodando do código-fonte, mas não foram testados.
+1. **Windows 10 ou 11 (x64) ou Linux (x64).** Testado no Windows 10 e no Debian 12. O Mac não é suportado.
 2. **Claude Code instalado e com login feito.** O Slinky Desktop não faz login nem guarda credenciais: ele usa a sua instalação. Siga a [documentação oficial](https://code.claude.com/docs) para instalar e abra `claude` uma vez num terminal para entrar na sua conta.
-3. Para **rodar do código-fonte**: [Node.js](https://nodejs.org) 20 ou mais novo. Para só usar o instalador, não precisa de Node.
+3. Para **rodar do código-fonte**: [Node.js](https://nodejs.org) 20 ou mais novo e o Git. Para só usar um instalador, não precisa de nenhum dos dois.
 
 O app procura o Claude Code no `PATH` e nos locais de instalação comuns (inclusive a instalação via npm). Se não achar, a tela inicial mostra o botão **Localizar o Claude…** para você indicar o arquivo.
 
 ## Instalação
 
-**Pelo instalador:** baixe o `.exe` mais recente em *Releases* e execute.
+Troque `USUARIO` pelo dono do repositório no GitHub.
 
-> O instalador **não é assinado digitalmente**, então o Windows mostra o aviso do SmartScreen. Clique em *Mais informações* e depois em *Executar assim mesmo*. Se preferir, compile você mesmo, como abaixo.
+### Windows
 
-**Do código-fonte:**
+No Prompt de Comando (CMD):
 
-```bash
-git clone <endereço-deste-repositório>
-cd slinky-desktop
-npm install
-npm start
+```cmd
+curl -L -o Slinky-Desktop-Setup.exe https://github.com/USUARIO/slinky-desktop/releases/latest/download/Slinky-Desktop-Setup.exe && Slinky-Desktop-Setup.exe
 ```
 
-Para gerar o instalador: `npm run dist` (o arquivo sai em `dist/`).
+Ou baixe o `.exe` mais recente em *Releases* e execute.
+
+> O instalador **não é assinado digitalmente**, então o Windows pode mostrar o aviso do SmartScreen. Clique em *Mais informações* e depois em *Executar assim mesmo*. Se preferir, compile você mesmo, como em "Do código-fonte".
+
+### Linux
+
+**Debian, Ubuntu e derivados (pacote `.deb`):**
+
+```bash
+curl -L -o slinky-desktop.deb https://github.com/USUARIO/slinky-desktop/releases/latest/download/Slinky-Desktop-amd64.deb && sudo apt install ./slinky-desktop.deb
+```
+
+Depois, abra **Slinky Desktop** pelo menu de aplicativos ou rode `slinky-desktop`.
+
+**Qualquer distribuição (AppImage):**
+
+```bash
+curl -L -o Slinky-Desktop.AppImage https://github.com/USUARIO/slinky-desktop/releases/latest/download/Slinky-Desktop-x86_64.AppImage && chmod +x Slinky-Desktop.AppImage && ./Slinky-Desktop.AppImage
+```
+
+- O AppImage precisa do FUSE 2. No Ubuntu 22.04 ou mais novo: `sudo apt install libfuse2`. Sem ele, rode `./Slinky-Desktop.AppImage --appimage-extract-and-run`.
+- Só há versão para processadores x64 (não há para ARM).
+
+### Do código-fonte (Windows e Linux)
+
+```bash
+git clone https://github.com/USUARIO/slinky-desktop.git && cd slinky-desktop && npm install && npm start
+```
+
+No Linux, o Electron também precisa das bibliotecas gráficas do sistema. No Debian ou Ubuntu: `sudo apt install libgtk-3-0 libnss3 libasound2 libxss1 libxtst6 libgbm1`.
+
+Para gerar os instaladores: `npm run dist` (Windows) ou `npm run dist:linux` (Linux). Os arquivos saem em `dist/`.
 
 ## Como usar
 
@@ -71,12 +99,13 @@ Para abrir um projeto, use **Abrir projeto…** ou arraste uma pasta para a tela
 - O **uso por sessão** é a diferença no uso da conta desde que a sessão começou, então inclui outras sessões que estiverem rodando ao mesmo tempo.
 - **Desmarcar uma skill** não a descarrega: o app pede ao Claude que pare de usá-la, o que gasta uma mensagem.
 - Os formatos que o Claude Code expõe podem mudar em atualizações. Quando um dado deixa de existir, o app mostra "indisponível" em vez de um número errado.
-- O seletor de pasta é o do Windows e não segue o tema do app.
+- O seletor de pasta é o do sistema e não segue o tema do app. No Linux a janela usa a barra de título do seu ambiente.
 
 ## Problemas comuns
 
 - **"O Claude Code não foi encontrado":** instale-o ou use **Localizar o Claude…**.
 - **A sessão abre pedindo login:** é o Claude Code pedindo a sua conta. Entre uma vez e as próximas sessões já abrem logadas.
+- **No Linux, o app não abre e a mensagem fala de `sandbox`** (comum no Ubuntu 24.04 com o AppImage ou com `npm start`): abra com `--no-sandbox`, por exemplo `./Slinky-Desktop.AppImage --no-sandbox` ou `npm start -- --no-sandbox`. O pacote `.deb` configura isso sozinho.
 - **O painel fica vazio:** confira se o Claude Code está atualizado e abra uma nova sessão. O terminal funciona mesmo sem o painel.
 
 ## Desenvolvimento
@@ -86,9 +115,9 @@ npm start      # abre o app
 npm test       # testes unitários
 ```
 
-Os arquivos em `test/` que não terminam em `.test.js` são testes de integração que abrem janelas de verdade. Rode-os com `node_modules/.bin/electron test/<arquivo>.js`. Eles usam o PowerShell no lugar do Claude, então não gastam o seu plano. Exceção: `test/packaged-check.js` abre o Claude real parado, sem enviar mensagens.
+Os arquivos em `test/` que não terminam em `.test.js` são testes de integração que abrem janelas de verdade. Rode-os com `node_modules/.bin/electron test/<arquivo>.js`. Eles usam o PowerShell (no Linux, defina `SLINKY_TEST_EXE=/bin/bash`) no lugar do Claude, então não gastam o seu plano. Exceção: `test/packaged-check.js` abre o Claude real parado, sem enviar mensagens.
 
-**Testar como um usuário novo:** execute `Primeiro uso.cmd` (ou defina `SLINKY_FRESH=1` antes de abrir o app). O app abre com os dados zerados e com uma pasta de configuração vazia do Claude Code, então ele aparece deslogado e você percorre o primeiro acesso do início. A sua conta e a sua pasta `~/.claude` não são alteradas, e tudo desse modo é apagado a cada abertura.
+**Testar como um usuário novo:** no Windows, execute `Primeiro uso.cmd`; em qualquer sistema, defina `SLINKY_FRESH=1` antes de abrir o app (no Linux: `SLINKY_FRESH=1 slinky-desktop`). O app abre com os dados zerados e com uma pasta de configuração vazia do Claude Code, então ele aparece deslogado e você percorre o primeiro acesso do início. A sua conta e a sua pasta `~/.claude` não são alteradas, e tudo desse modo é apagado a cada abertura.
 
 Estrutura: `src/main.js` (janelas, sessões e terminais), `src/preload.js` (ponte segura), `src/renderer/` (interface), `src/lib/` (leitura de conversas, skills, detecção do Claude e métricas).
 

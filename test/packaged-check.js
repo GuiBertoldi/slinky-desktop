@@ -22,7 +22,7 @@ async function connect(target) {
 const pages = async () => (await (await fetch('http://127.0.0.1:9333/json')).json()).filter((t) => t.type === 'page');
 
 (async () => {
-  const child = spawn(exe, ['--remote-debugging-port=9333', '--user-data-dir=' + require('path').join(require('os').tmpdir(), 'slinky-desktop-packaged-test')], { stdio: 'ignore' });
+  const child = spawn(exe, ['--remote-debugging-port=9333', '--user-data-dir=' + require('path').join(require('os').tmpdir(), 'slinky-desktop-packaged-test')], { stdio: 'ignore', detached: process.platform !== 'win32' });
   const out = { pid: child.pid };
   try {
     let list = [];
@@ -59,6 +59,8 @@ const pages = async () => (await (await fetch('http://127.0.0.1:9333/json')).jso
     await p2.shot('real-win2.png');
     p2.close(); p1.close();
   } catch (e) { out.error = String(e.stack || e); }
-  spawn('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' }); // so a arvore deste app, por PID
+  // encerra so este app (e o que ele abriu), por PID
+  if (process.platform === 'win32') spawn('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
+  else { try { process.kill(-child.pid, 'SIGKILL'); } catch { try { process.kill(child.pid, 'SIGKILL'); } catch { /* ja saiu */ } } }
   console.log('PACKAGED=' + JSON.stringify(out));
 })();

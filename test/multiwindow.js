@@ -1,6 +1,6 @@
 'use strict';
 // Abre janelas de verdade (powershell no lugar do claude), move uma sessao entre elas e tira capturas.
-process.env.SLINKY_TEST_EXE = 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe';
+process.env.SLINKY_TEST_EXE = process.env.SLINKY_TEST_EXE || 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe'; // no Linux: SLINKY_TEST_EXE=/bin/bash
 const { app, BrowserWindow } = require('electron');
 const fs = require('fs'), path = require('path'), os = require('os');
 const ud = path.join(os.tmpdir(), 'slinky-desktop-multi');
@@ -37,7 +37,8 @@ app.whenReady().then(async () => {
     await shot(w1, 'v3-menu-dark.png');
 
     // escreve algo na sessao antes de mover, para conferir que o historico acompanha
-    await run(w1, 'document.querySelector(".xterm-helper-textarea") && 0');
+    await run(w1, 'desk.write(active, "echo MARCA_HISTORICO\\r")');
+    await wait(1200);
     await menuClick(w1, 'Abrir em nova janela');
     await wait(5000);
     const wins = BrowserWindow.getAllWindows();
@@ -46,7 +47,7 @@ app.whenReady().then(async () => {
     w2.setBounds({ x: 60, y: 60, width: 1300, height: 800 });
     out.w1AfterMove = await run(w1, '({sessions: document.querySelectorAll("#s-sessions .s-item").length, homeShown: !document.getElementById("home").hidden})');
     out.w2Sessions = await run(w2, 'document.querySelectorAll("#s-sessions .s-item").length');
-    out.w2HasHistory = await run(w2, 'document.querySelector(".term.active .xterm-rows").textContent.includes("Windows PowerShell")');
+    out.w2HasHistory = await run(w2, 'document.querySelector(".term.active .xterm-rows").textContent.includes("MARCA_HISTORICO")');
     out.w2Label = await run(w2, 'document.getElementById("win-label").textContent');
 
     // a sessao continua viva na janela nova: digita e confere a resposta

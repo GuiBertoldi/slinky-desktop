@@ -1,6 +1,6 @@
 name: Publicar versão
 
-# Crie uma tag como v1.0.0 e envie para o GitHub: o instalador do Windows é gerado e anexado à release.
+# Crie uma tag como v1.0.0 e envie para o GitHub: os instaladores de Windows e de Linux são gerados e anexados à release.
 on:
   push:
     tags: ['v*']
@@ -22,5 +22,23 @@ jobs:
       - run: npm run dist
       - uses: softprops/action-gh-release@v2
         with:
-          files: dist/*.exe
+          files: dist/Slinky-Desktop-Setup.exe
+          generate_release_notes: true
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run dist:linux
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/Slinky-Desktop-x86_64.AppImage
+            dist/Slinky-Desktop-amd64.deb
           generate_release_notes: true

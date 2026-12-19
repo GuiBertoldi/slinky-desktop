@@ -8,7 +8,8 @@
     "start": "electron .",
     "test": "node --test test/transcript.test.js test/skills.test.js test/claude-path.test.js",
     "dist:dir": "electron-builder --dir --publish never",
-    "dist": "electron-builder --win nsis --publish never"
+    "dist": "electron-builder --win nsis --publish never",
+    "dist:linux": "electron-builder --linux --publish never"
   },
   "license": "MIT",
   "type": "commonjs",
@@ -37,21 +38,56 @@
     ],
     "win": {
       "target": "nsis",
-      "icon": "build/icon.ico"
+      "icon": "build/icon.ico",
+      "artifactName": "Slinky-Desktop-Setup.${ext}"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "icon": "build/icon.png",
+      "category": "Development",
+      "synopsis": "Abas e janelas para o Claude Code",
+      "artifactName": "Slinky-Desktop-${arch}.${ext}",
+      "maintainer": "Slinky Desktop contributors <noreply@users.noreply.github.com>"
+    },
+    "deb": {
+      "depends": [
+        "libgtk-3-0 | libgtk-3-0t64",
+        "libnotify4",
+        "libnss3",
+        "libxss1",
+        "libxtst6",
+        "xdg-utils",
+        "libatspi2.0-0 | libatspi2.0-0t64",
+        "libuuid1",
+        "libsecret-1-0",
+        "libasound2 | libasound2t64"
+      ]
     }
   },
-  "author": "Slinky Desktop contributors",
+  "author": {
+    "name": "Slinky Desktop contributors",
+    "email": "noreply@users.noreply.github.com"
+  },
   "keywords": [
     "claude",
     "claude-code",
     "terminal",
     "electron",
-    "windows"
-  ]
+    "windows",
+    "linux"
+  ],
+  "homepage": "https://github.com/USUARIO/slinky-desktop",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/USUARIO/slinky-desktop.git"
+  }
 }

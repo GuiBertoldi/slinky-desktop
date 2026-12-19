@@ -1,6 +1,6 @@
 'use strict';
 // Mostra as 16 cores ANSI e estilos no terminal e tira capturas nos dois temas.
-process.env.SLINKY_TEST_EXE = 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe';
+process.env.SLINKY_TEST_EXE = process.env.SLINKY_TEST_EXE || 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe'; // no Linux: SLINKY_TEST_EXE=/bin/bash
 const { app, BrowserWindow } = require('electron');
 const fs = require('fs'), path = require('path'), os = require('os');
 const ud = path.join(os.tmpdir(), 'slinky-desktop-look'); fs.rmSync(ud, { recursive: true, force: true }); app.setPath('userData', ud);

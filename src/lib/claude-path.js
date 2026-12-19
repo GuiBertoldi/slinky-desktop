@@ -4,6 +4,9 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
+// Caminhos no estilo da plataforma pedida (permite testar o Windows em qualquer sistema e vice-versa).
+const pathFor = (platform) => (platform === 'win32' ? path.win32 : path.posix);
+
 const WIN_NAMES = ['claude.exe', 'claude.cmd', 'claude.bat'];
 
 function kindOf(file) {
@@ -19,6 +22,7 @@ function pathDirs(env, platform) {
 // Procura o executavel do Claude Code. Ordem: caminho escolhido pelo usuario, variavel de ambiente,
 // PATH e, por fim, os locais de instalacao conhecidos. Retorna { path, kind } ou null.
 function findClaude({ configured, env = process.env, platform = process.platform, home = os.homedir(), exists = fs.existsSync } = {}) {
+  const P = pathFor(platform);
   const found = (p) => (p ? { path: p, kind: kindOf(p) } : null);
   if (configured && exists(configured)) return found(configured);
   if (env.SLINKY_CLAUDE && exists(env.SLINKY_CLAUDE)) return found(env.SLINKY_CLAUDE);
@@ -26,24 +30,24 @@ function findClaude({ configured, env = process.env, platform = process.platform
   const names = platform === 'win32' ? WIN_NAMES : ['claude'];
   for (const dir of pathDirs(env, platform)) {
     for (const n of names) {
-      const p = path.join(dir, n);
+      const p = P.join(dir, n);
       if (exists(p)) return found(p);
     }
   }
 
   const known = platform === 'win32'
     ? [
-      path.join(home, '.local', 'bin', 'claude.exe'),
-      path.join(home, '.claude', 'local', 'claude.exe'),
-      env.APPDATA && path.join(env.APPDATA, 'npm', 'claude.cmd'),
-      env.LOCALAPPDATA && path.join(env.LOCALAPPDATA, 'Programs', 'claude', 'claude.exe'),
+      P.join(home, '.local', 'bin', 'claude.exe'),
+      P.join(home, '.claude', 'local', 'claude.exe'),
+      env.APPDATA && P.join(env.APPDATA, 'npm', 'claude.cmd'),
+      env.LOCALAPPDATA && P.join(env.LOCALAPPDATA, 'Programs', 'claude', 'claude.exe'),
     ]
     : [
-      path.join(home, '.local', 'bin', 'claude'),
-      path.join(home, '.claude', 'local', 'claude'),
-      path.join(home, '.npm-global', 'bin', 'claude'),
+      P.join(home, '.local', 'bin', 'claude'),
+      P.join(home, '.claude', 'local', 'claude'),
+      P.join(home, '.npm-global', 'bin', 'claude'),
       '/usr/local/bin/claude',
-      '/opt/homebrew/bin/claude',
+      '/usr/bin/claude',
     ];
   for (const p of known) if (p && exists(p)) return found(p);
   return null;
@@ -61,18 +65,21 @@ function spawnSpec(found, args, { env = process.env, platform = process.platform
   return { file: found.path, args };
 }
 
-// Comando da barra de status. Prefere o node (mais rapido); sem node, no Windows usa o PowerShell, que ja vem no sistema.
+// Comando da barra de status. Prefere o node; sem node usa o que ja vem junto: o PowerShell no Windows ou o proprio
+// Electron (ELECTRON_RUN_AS_NODE) no Linux.
 function whichNode({ env = process.env, platform = process.platform, exists = fs.existsSync } = {}) {
   const names = platform === 'win32' ? ['node.exe'] : ['node'];
-  for (const dir of pathDirs(env, platform)) for (const n of names) if (exists(path.join(dir, n))) return path.join(dir, n);
+  const P = pathFor(platform);
+  for (const dir of pathDirs(env, platform)) for (const n of names) if (exists(P.join(dir, n))) return P.join(dir, n);
   return null;
 }
 
-function bridgeCommand({ nodeBridge, psBridge, force, env = process.env, platform = process.platform, exists = fs.existsSync } = {}) {
+function bridgeCommand({ nodeBridge, psBridge, execPath, force, env = process.env, platform = process.platform, exists = fs.existsSync } = {}) {
   const mode = force || env.SLINKY_BRIDGE;
   const hasNode = !!whichNode({ env, platform, exists });
   if (mode === 'node' || (!mode && hasNode)) return { kind: 'node', command: `node "${nodeBridge}"` };
   if (platform === 'win32') return { kind: 'powershell', command: `powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "${psBridge}"` };
+  if (execPath) return { kind: 'electron', command: `ELECTRON_RUN_AS_NODE=1 "${execPath}" "${nodeBridge}"` };
   return { kind: 'none', command: null };
 }
 

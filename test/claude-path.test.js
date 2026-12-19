@@ -1,7 +1,8 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
-const path = require('path');
+const path = require('path').win32; // os casos de Windows usam caminhos de Windows em qualquer sistema
+const posix = require('path').posix;
 const { findClaude, spawnSpec, bridgeCommand, whichNode } = require('../src/lib/claude-path');
 
 const fakeFs = (files) => (p) => files.includes(p);
@@ -33,9 +34,12 @@ test('nao instalado: retorna null', () => {
   assert.strictEqual(findClaude({ ...W, exists: () => false }), null);
 });
 
-test('linux e mac procuram "claude" sem extensao', () => {
-  const r = findClaude({ platform: 'linux', home: '/home/ana', env: { PATH: '/usr/bin:/home/ana/bin' }, exists: fakeFs([path.join('/home/ana/bin', 'claude')]) });
-  assert.strictEqual(r.kind, 'bin');
+test('linux procura "claude" sem extensao no PATH e nos locais conhecidos', () => {
+  const r = findClaude({ platform: 'linux', home: '/home/ana', env: { PATH: '/usr/bin:/home/ana/bin' }, exists: fakeFs([posix.join('/home/ana/bin', 'claude')]) });
+  assert.deepStrictEqual(r, { path: '/home/ana/bin/claude', kind: 'bin' });
+  const known = findClaude({ platform: 'linux', home: '/home/ana', env: { PATH: '/usr/bin' }, exists: fakeFs(['/home/ana/.local/bin/claude']) });
+  assert.strictEqual(known.path, '/home/ana/.local/bin/claude');
+  assert.strictEqual(findClaude({ platform: 'linux', home: '/home/ana', env: { PATH: '' }, exists: () => false }), null);
 });
 
 test('spawnSpec: .exe vai direto; .cmd passa pelo cmd.exe com a linha pronta', () => {
@@ -54,6 +58,9 @@ test('barra de status: node se existir, PowerShell se nao, nada fora do Windows 
   assert.strictEqual(noNode.kind, 'powershell');
   assert.match(noNode.command, /-File "C:\\u\\b\.ps1"/);
   assert.strictEqual(bridgeCommand({ ...opts, platform: 'linux', env: { PATH: '/x' }, exists: () => false }).kind, 'none');
+  const el = bridgeCommand({ ...opts, execPath: '/opt/Slinky Desktop/slinky', platform: 'linux', env: { PATH: '/x' }, exists: () => false });
+  assert.strictEqual(el.kind, 'electron');
+  assert.strictEqual(el.command, 'ELECTRON_RUN_AS_NODE=1 "/opt/Slinky Desktop/slinky" "C:\\u\\b.js"');
   assert.strictEqual(bridgeCommand({ ...opts, force: 'powershell', platform: 'win32', env: {}, exists: () => true }).kind, 'powershell');
   assert.strictEqual(whichNode({ platform: 'win32', env: { PATH: '' }, exists: () => true }), null);
 });
