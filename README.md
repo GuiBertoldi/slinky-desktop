@@ -1,10 +1,24 @@
 # Slinky Desktop
 
-Uma interface de desktop para o **[Claude Code](https://code.claude.com/docs)**: várias sessões em abas, várias janelas, e um painel que mostra o modelo, o uso do contexto e o uso do seu plano, sem sair do terminal.
+**Interface gráfica para o [Claude Code](https://code.claude.com/docs) no Windows e no Linux:** várias sessões em abas, várias janelas e um painel com o modelo, o contexto usado e o consumo do seu plano, sem abrir mão do terminal.
+
+[![Licença MIT](https://img.shields.io/github/license/GuiBertoldi/slinky-desktop)](LICENSE)
+[![Última versão](https://img.shields.io/github/v/release/GuiBertoldi/slinky-desktop)](https://github.com/GuiBertoldi/slinky-desktop/releases/latest)
+![Windows e Linux](https://img.shields.io/badge/plataformas-Windows%20%7C%20Linux-blue)
 
 > **Projeto independente.** Não é afiliado, patrocinado nem aprovado pela Anthropic. "Claude" e "Claude Code" são marcas da Anthropic. O Slinky Desktop não substitui o Claude Code: ele abre o seu Claude Code instalado dentro de uma janela própria.
 
-*English summary: a Windows and Linux desktop app (Electron) that runs your installed Claude Code inside tabbed and multi-window terminals, with a side panel for model, context and plan usage. You need Claude Code installed and logged in. See "Requisitos".*
+## Por que ele existe
+
+O Claude Code rende mais no terminal: skills, plugins, subagentes, hooks, servidores MCP, comandos próprios e as suas configurações funcionam do jeito que foram feitos para funcionar. O preço é a rotina de terminal: várias janelas soltas, nenhuma visão de quanto do contexto já foi gasto, nenhum aviso de quanto sobrou do plano.
+
+O Slinky Desktop parte do caminho oposto ao das interfaces que reimplementam o Claude Code. **Ele não troca o terminal por outra coisa: ele coloca o terminal de verdade dentro de uma interface mais amigável.** O que você já faz no terminal continua igual, e o app acrescenta o que faltava:
+
+- **organização:** abas e janelas para várias conversas ao mesmo tempo, em um ou mais monitores;
+- **visibilidade:** modelo, advisor, contexto, franquia do plano, tokens e custo sempre à vista;
+- **atalhos:** busca e seleção de skills, botões para `/clear`, `/compact`, `/model` e `/usage`, projetos fixados.
+
+Se você usa o Claude Code no PowerShell ou em outro terminal e quer uma interface mais fácil, sem perder nenhum recurso dele, o projeto foi feito para você.
 
 ## Como ele é
 
@@ -22,19 +36,35 @@ O painel da direita mostra o contexto usado, a franquia que a sessão consumiu, 
 
 > As imagens usam **dados fictícios**: projetos de demonstração, números inventados e o texto do terminal é ilustrativo. Para gerá-las de novo, rode `npm run screenshots`.
 
+## Como funciona
+
+1. **Abre o seu Claude Code.** O app procura o `claude` já instalado (no PATH ou nos locais comuns) e o executa dentro de um terminal embutido (xterm.js com node-pty). É o mesmo programa que você abriria no PowerShell: tudo o que funciona nele funciona aqui, e o seu login, as suas skills, os seus plugins e as suas configurações são os mesmos.
+2. **Recebe os números do painel pelo próprio Claude Code.** O app inicia o Claude com um arquivo de configuração extra (`--settings`) que liga a linha de status. A cada atualização, o Claude entrega ao app o modelo, o contexto e o uso do plano. Nada é alterado no seu `settings.json`.
+3. **Lê o histórico só para contar.** Para somar tokens e detectar as skills em uso, o app lê os arquivos de conversa do Claude Code. Ele só lê e nunca escreve neles.
+4. **Tudo fica na sua máquina.** O app não faz login, não guarda credenciais e não envia dados para fora.
+
+Os detalhes e os limites desse método estão em [Como os dados do painel são obtidos](#como-os-dados-do-painel-são-obtidos) e em [Limitações conhecidas](#limitações-conhecidas).
+
 ## Por que "Slinky"?
 
 O nome é uma homenagem ao meu cachorro salsicha, que também inspirou o ícone. O projeto foi criado por [GuiBertoldi](https://github.com/GuiBertoldi).
 
 ## O que ele faz
 
-- **Sessões em abas** na barra lateral, cada uma com o terminal completo do Claude Code.
+- **Várias sessões em abas**, cada uma com o terminal completo do Claude Code.
 - **Várias janelas no mesmo programa.** Clique com o botão direito em uma sessão para movê-la para uma nova janela, outra tela ou outra janela já aberta. A conversa continua a mesma, sem reiniciar.
-- **Painel de detalhes:** contexto usado, modelo e advisor, quanto da sua franquia a sessão consumiu, tokens e custo equivalente de API.
-- **Uso total do plano** (janela de 5 horas e semanal) na barra lateral.
+- **Painel de detalhes** com o contexto usado (com aviso de cor perto do limite), o modelo e o advisor, a parte da franquia que **aquela sessão** consumiu, tokens e custo equivalente de API.
+- **Uso total do plano** (janela de 5 horas e semanal) na barra lateral, com o horário de reinício.
 - **Skills:** busca com `Ctrl+K` e lista com caixas de seleção. Marcar executa a skill, e a lista mostra as que estão em uso na sessão.
+- **Botões de comando** para `/clear`, `/compact`, `/model` e `/usage`.
 - **Sessão avulsa** a partir da tela inicial (escreva a mensagem e aperte Enter) ou **projetos** fixados na barra lateral.
-- Tema claro e escuro, painel e barra lateral recolhíveis, apenas uma instância do programa.
+- **Tema claro e escuro**, com contraste alto, painel e barra lateral recolhíveis e apenas uma instância do programa.
+
+## In English
+
+**Slinky Desktop is a free, open-source desktop GUI for Claude Code on Windows and Linux.** It keeps the real Claude Code CLI as the engine, so skills, plugins, subagents, hooks, MCP servers and your own settings all work as in a terminal, and adds a friendlier layer on top: tabbed sessions, multiple windows (move a session to another monitor without restarting it), a live side panel with model, context-window usage and plan usage, a skill picker, and project shortcuts.
+
+It is not a reimplementation of Claude Code and not an official Anthropic product. You need Claude Code installed and logged in. See [Requisitos](#requisitos) and [Instalação](#instalação) (the install commands are copy-and-paste for Windows CMD, Debian/Ubuntu and AppImage).
 
 ## Requisitos
 

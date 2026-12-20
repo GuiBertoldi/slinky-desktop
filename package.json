@@ -2,7 +2,7 @@
   "name": "slinky-desktop",
   "productName": "Slinky Desktop",
   "version": "1.0.0",
-  "description": "Interface de abas e janelas, com painel de modelo, contexto e uso do plano, para o Claude Code (projeto independente)",
+  "description": "Interface gráfica para o Claude Code (Windows e Linux): abas, várias janelas e painel com modelo, contexto e uso do plano, mantendo o terminal real. Projeto independente.",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
@@ -82,10 +82,22 @@
   "keywords": [
     "claude",
     "claude-code",
+    "gui",
+    "desktop",
+    "desktop-app",
     "terminal",
     "electron",
     "windows",
-    "linux"
+    "linux",
+    "multi-session",
+    "tabs",
+    "multi-window",
+    "usage-monitor",
+    "context-window",
+    "skills",
+    "developer-tools",
+    "powershell",
+    "xterm"
   ],
   "homepage": "https://github.com/GuiBertoldi/slinky-desktop",
   "repository": {
