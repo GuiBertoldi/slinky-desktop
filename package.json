@@ -1,7 +1,7 @@
 {
   "name": "slinky-desktop",
   "productName": "Slinky Desktop",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Interface gráfica para o Claude Code (Windows e Linux): abas, várias janelas e painel com modelo, contexto e uso do plano, mantendo o terminal real. Projeto independente.",
   "main": "src/main.js",
   "scripts": {
