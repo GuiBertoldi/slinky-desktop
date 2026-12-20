@@ -9,7 +9,8 @@
     "test": "node --test test/transcript.test.js test/skills.test.js test/claude-path.test.js",
     "dist:dir": "electron-builder --dir --publish never",
     "dist": "electron-builder --win nsis --publish never",
-    "dist:linux": "electron-builder --linux --publish never"
+    "dist:linux": "electron-builder --linux --publish never",
+    "screenshots": "electron scripts/screenshots.js"
   },
   "license": "MIT",
   "type": "commonjs",

@@ -6,6 +6,22 @@ Uma interface de desktop para o **[Claude Code](https://code.claude.com/docs)**:
 
 *English summary: a Windows and Linux desktop app (Electron) that runs your installed Claude Code inside tabbed and multi-window terminals, with a side panel for model, context and plan usage. You need Claude Code installed and logged in. See "Requisitos".*
 
+## Como ele é
+
+![Sessão com o painel de detalhes, tema escuro](docs/screenshots/02-sessao-escuro.png)
+
+O painel da direita mostra o contexto usado, a franquia que a sessão consumiu, tokens e custo, e as skills (as que estão em uso aparecem marcadas).
+
+| Tela inicial (claro) | Tela inicial (escuro) |
+|---|---|
+| ![Tela inicial, tema claro](docs/screenshots/01-inicio-claro.png) | ![Tela inicial, tema escuro](docs/screenshots/01-inicio-escuro.png) |
+
+| Sessão (claro) | Busca de skills, `Ctrl+K` (escuro) |
+|---|---|
+| ![Sessão, tema claro](docs/screenshots/03-sessao-claro.png) | ![Busca de skills](docs/screenshots/04-skills-escuro.png) |
+
+> As imagens usam **dados fictícios**: projetos de demonstração, números inventados e o texto do terminal é ilustrativo. Para gerá-las de novo, rode `npm run screenshots`.
+
 ## Por que "Slinky"?
 
 O nome é uma homenagem ao meu cachorro salsicha, que também inspirou o ícone. O projeto foi criado por [GuiBertoldi](https://github.com/GuiBertoldi).
