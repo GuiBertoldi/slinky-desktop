@@ -307,7 +307,8 @@ function addTab(tabId, title, cwd, extra = {}) {
     if (e.type !== 'keydown' || !e.ctrlKey || e.altKey) return true;
     const k = e.key.toLowerCase();
     if (k === 'c' && term.hasSelection()) { desk.writeClipboard(term.getSelection()); term.clearSelection(); return false; }
-    if (k === 'v') { desk.readClipboard().then((t) => t && desk.write(tabId, t)); return false; }
+    // preventDefault impede o evento 'paste' nativo do xterm, que colaria o texto de novo
+    if (k === 'v') { e.preventDefault(); desk.readClipboard().then((t) => t && desk.write(tabId, t)); return false; }
     if (['k', 't', 'w', 'b', 'j', 'o'].includes(k) || e.key === 'Tab' || (k === 'n' && e.shiftKey)) return false;
     return true;
   });
