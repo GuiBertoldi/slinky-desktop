@@ -41,7 +41,7 @@ O painel da direita mostra o contexto usado, a franquia que a sessão consumiu, 
 1. **Abre o seu Claude Code.** O app procura o `claude` já instalado (no PATH ou nos locais comuns) e o executa dentro de um terminal embutido (xterm.js com node-pty). É o mesmo programa que você abriria no PowerShell: tudo o que funciona nele funciona aqui, e o seu login, as suas skills, os seus plugins e as suas configurações são os mesmos.
 2. **Recebe os números do painel pelo próprio Claude Code.** O app inicia o Claude com um arquivo de configuração extra (`--settings`) que liga a linha de status. A cada atualização, o Claude entrega ao app o modelo, o contexto e o uso do plano. Nada é alterado no seu `settings.json`.
 3. **Lê o histórico só para contar.** Para somar tokens e detectar as skills em uso, o app lê os arquivos de conversa do Claude Code. Ele só lê e nunca escreve neles.
-4. **Tudo fica na sua máquina.** O app não faz login, não guarda credenciais e não envia dados para fora.
+4. **Tudo fica na sua máquina.** O app não faz login, não guarda credenciais e não envia os seus dados para fora. A única conexão que ele faz por conta própria é a consulta de versão nova nas *Releases* do GitHub (app instalado).
 
 Os detalhes e os limites desse método estão em [Como os dados do painel são obtidos](#como-os-dados-do-painel-são-obtidos) e em [Limitações conhecidas](#limitações-conhecidas).
 
@@ -56,8 +56,11 @@ O nome é uma homenagem ao meu cachorro salsicha, que também inspirou o ícone.
 - **Painel de detalhes** com o contexto usado (com aviso de cor perto do limite), o modelo e o advisor, a parte da franquia que **aquela sessão** consumiu, tokens e custo equivalente de API.
 - **Uso total do plano** (janela de 5 horas e semanal) na barra lateral, com o horário de reinício.
 - **Skills:** busca com `Ctrl+K` e lista com caixas de seleção. Marcar executa a skill, e a lista mostra as que estão em uso na sessão.
+- **Troca de modelo** pelo nome do modelo na barra superior ou pelo painel.
 - **Botões de comando** para `/clear`, `/compact`, `/model` e `/usage`.
-- **Sessão avulsa** a partir da tela inicial (escreva a mensagem e aperte Enter) ou **projetos** fixados na barra lateral.
+- **Nova sessão** a partir da tela inicial (escreva a mensagem e aperte Enter) ou **projetos** fixados na barra lateral.
+- **Fixar a sessão como projeto** com o botão de alfinete em "Nesta janela".
+- **Atualização pelo próprio app:** quando há uma versão nova no GitHub, aparece um aviso na barra superior. Nada é baixado sem você clicar.
 - **Tema claro e escuro**, com contraste alto, painel e barra lateral recolhíveis e apenas uma instância do programa.
 
 ## In English
@@ -119,11 +122,17 @@ No Linux, o Electron também precisa das bibliotecas gráficas do sistema. No De
 
 Para gerar os instaladores: `npm run dist` (Windows) ou `npm run dist:linux` (Linux). Os arquivos saem em `dist/`.
 
+## Atualizações
+
+O app instalado consulta as *Releases* do GitHub ao abrir e a cada 4 horas. Havendo versão nova, clique em **Atualizar** na barra superior e depois em **Reiniciar para atualizar**. Quem tem a versão 1.0.0 precisa instalar a 1.1.0 manualmente uma vez. No Linux, a atualização pelo app ainda não foi testada (principalmente no pacote `.deb`); se falhar, baixe o instalador em *Releases*. Rodando do código-fonte, atualize com `git pull && npm install`.
+
+Para publicar uma versão: aumente `version` no `package.json`, faça o commit e envie a tag correspondente (por exemplo `v1.1.0`).
+
 ## Como usar
 
 | Atalho | Ação |
 | --- | --- |
-| `Ctrl+T` | Nova sessão avulsa |
+| `Ctrl+T` | Nova sessão |
 | `Ctrl+O` | Tela inicial (abrir projeto) |
 | `Ctrl+Shift+N` | Nova janela |
 | `Ctrl+K` | Buscar skill e escrever `/skill` na linha do Claude |
@@ -148,7 +157,7 @@ A lista fica salva só no seu computador (`%APPDATA%\Slinky Desktop` no Windows,
 - **Barra de status do Claude Code.** Cada sessão aberta pelo app usa uma configuração própria (`--settings`) que registra um pequeno script de barra de status. Ele grava o que o Claude Code informa (modelo, contexto, uso do plano) numa pasta do app. O seu `~/.claude/settings.json` **não é alterado** e as sessões abertas fora do app não são afetadas.
 - **Histórico das conversas.** O app **só lê** os arquivos de conversa do Claude Code (`~/.claude/projects`) para contar tokens e detectar as skills usadas. Nada é escrito neles.
 - **Skills.** A lista vem das pastas do Claude Code no seu computador (projeto, usuário e plugins).
-- Tudo é local. O app não envia nenhum dado para fora do seu computador.
+- Tudo é local. O app não envia os seus dados para fora do seu computador; o app instalado só consulta o GitHub para saber se há versão nova.
 - A barra de status usa o `node` se ele estiver instalado e, senão, o PowerShell que já vem no Windows.
 
 ## Limitações conhecidas
