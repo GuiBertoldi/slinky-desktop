@@ -35,6 +35,10 @@ contextBridge.exposeInMainWorld('desk', {
   onAdopt: (cb) => on('tab:adopt', cb),
   onConfig: (cb) => on('config:changed', cb),
   onCloseConfirm: (cb) => on('close:confirm', cb),
+  getUpdate: () => ipcRenderer.invoke('update:get'),
+  downloadUpdate: () => ipcRenderer.send('update:download'),
+  installUpdate: () => ipcRenderer.send('update:install'),
+  onUpdate: (cb) => on('update:state', cb),
   answerClose: (ok) => ipcRenderer.send('close:answer', ok),
   onWindows: (cb) => on('windows:changed', cb),
 });

@@ -65,6 +65,17 @@ function spawnSpec(found, args, { env = process.env, platform = process.platform
   return { file: found.path, args };
 }
 
+// Variaveis que o Claude Code coloca nos processos que ele mesmo cria. Se o app for aberto de dentro de uma sessao
+// (ou por um instalador iniciado nela), elas vazariam para as sessoes novas: NO_COLOR, por exemplo, apaga as cores.
+const INHERITED = /^(NO_COLOR|CLAUDECODE|CLAUDE_PID|CLAUDE_EFFORT|CLAUDE_CODE_(SESSION_ID|SESSION_ATTENDED|ENTRYPOINT|EXECPATH|CHILD_.*|MESSAGING_.*))$/i;
+
+// Ambiente do terminal de uma sessao: o do app, sem as variaveis herdadas, com cores completas.
+function sessionEnv(env, extra = {}) {
+  const clean = Object.fromEntries(Object.entries(env).filter(([k]) => !INHERITED.test(k)));
+  if (clean.FORCE_COLOR === '0') delete clean.FORCE_COLOR;
+  return { ...clean, COLORTERM: 'truecolor', ...extra };
+}
+
 // Comando da barra de status. Prefere o node; sem node usa o que ja vem junto: o PowerShell no Windows ou o proprio
 // Electron (ELECTRON_RUN_AS_NODE) no Linux.
 function whichNode({ env = process.env, platform = process.platform, exists = fs.existsSync } = {}) {
@@ -83,4 +94,4 @@ function bridgeCommand({ nodeBridge, psBridge, execPath, force, env = process.en
   return { kind: 'none', command: null };
 }
 
-module.exports = { findClaude, spawnSpec, bridgeCommand, whichNode };
+module.exports = { findClaude, spawnSpec, sessionEnv, bridgeCommand, whichNode };

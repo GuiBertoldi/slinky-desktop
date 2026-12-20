@@ -8,7 +8,8 @@ const pty = require('@lydell/node-pty');
 const { TranscriptReader } = require('./lib/transcript');
 const { build, PlanTracker } = require('./lib/metrics');
 const { discover } = require('./lib/skills');
-const { findClaude, spawnSpec, bridgeCommand } = require('./lib/claude-path');
+const { createUpdater } = require('./lib/updater');
+const { findClaude, spawnSpec, sessionEnv, bridgeCommand } = require('./lib/claude-path');
 
 const HOME = os.homedir();
 
@@ -179,7 +180,9 @@ function openTab(ownerWinId, { cwd, mode, title, prompt }) {
   const spec = spawnSpec(claude, args);
   const term = pty.spawn(spec.file, spec.args, {
     name: 'xterm-256color', cols: 120, rows: 30, cwd,
-    env: { ...process.env, SLINKY_TAB: tabId, SLINKY_STATUS_DIR: statusDir() },
+    // ConPTY mais novo, que vem com o node-pty: o do Windows 10 deixa letras antigas na tela ao redesenhar
+    useConptyDll: process.platform === 'win32',
+    env: sessionEnv(process.env, { SLINKY_TAB: tabId, SLINKY_STATUS_DIR: statusDir() }),
   });
   const tab = {
     tabId, term, pid: term.pid, cwd, title: title || path.basename(cwd), ownerWinId,
@@ -276,7 +279,7 @@ function tickMetrics() {
 // ---------- IPC ----------
 ipcMain.handle('config:get', () => {
   const claude = resolveClaude();
-  return { recents: [], ...loadConfig(), claudeExists: !!claude, claudeFound: claude ? claude.path : null, home: HOME, platform: process.platform };
+  return { recents: [], ...loadConfig(), claudeExists: !!claude, claudeFound: claude ? claude.path : null, home: HOME, platform: process.platform, winBuild: process.platform === 'win32' ? Number(os.release().split('.')[2]) : 0 };
 });
 ipcMain.handle('dialog:file', async (e) => {
   const filters = process.platform === 'win32' ? [{ name: 'Claude Code', extensions: ['exe', 'cmd', 'bat'] }, { name: 'Todos', extensions: ['*'] }] : [];
@@ -349,6 +352,18 @@ ipcMain.on('close:answer', (e, ok) => {
 ipcMain.handle('clip:read', () => clipboard.readText());
 ipcMain.on('clip:write', (_e, text) => clipboard.writeText(String(text)));
 
+// ---------- atualizacoes ----------
+// So o app instalado se atualiza (rodando do codigo-fonte nao ha o que substituir).
+const updater = createUpdater({
+  engine: app.isPackaged && !TEST_MODE && !FRESH ? () => require('electron-updater').autoUpdater : null,
+  notify: (state) => broadcast('update:state', state),
+  // as janelas fecham sem perguntar de novo: a confirmacao ja foi feita no botao Atualizar
+  beforeInstall: () => { for (const w of wins.values()) w.forceClose = true; },
+});
+ipcMain.handle('update:get', () => ({ ...updater.state(), sessions: tabs.size }));
+ipcMain.on('update:download', () => updater.download());
+ipcMain.on('update:install', () => updater.install());
+
 // ---------- ciclo de vida ----------
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -366,6 +381,7 @@ app.whenReady().then(() => {
   applyThemeSource(loadConfig().theme);
   createWindow();
   setInterval(tickMetrics, 1500);
+  updater.start();
 });
 
 // Encerra somente os processos que este app criou (nunca por nome).

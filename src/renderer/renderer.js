@@ -52,7 +52,7 @@ function applyTheme() {
   desk.setOverlay({ color: cs.getPropertyValue('--bg').trim(), symbolColor: cs.getPropertyValue('--muted').trim() });
 }
 async function saveConfig() {
-  const keep = { home: config.home, claudeExists: config.claudeExists };
+  const keep = { home: config.home, claudeExists: config.claudeExists, winBuild: config.winBuild };
   config = { ...(await desk.saveConfig({ favorites: config.favorites, recents: config.recents, theme: config.theme })), ...keep };
 }
 
@@ -80,7 +80,7 @@ function renderSidebar() {
     const x = el('span', 't', '×'); x.title = 'Fechar sessão';
     x.onclick = (e) => { e.stopPropagation(); closeTab(id); };
     tools.append(more, x);
-    b.append(el('span', 'dot'), main, tools);
+    b.append(el('span', 'dot'), main, pinButton(t), tools);
     b.onclick = () => activate(id);
     b.onkeydown = (e) => { if (e.key === 'Enter') activate(id); };
     b.oncontextmenu = (e) => { e.preventDefault(); showTabMenu(id, e.clientX, e.clientY); };
@@ -93,16 +93,61 @@ function renderSidebar() {
     const b = el('div', 's-item'); b.tabIndex = 0; b.setAttribute('role', 'button');
     const main = el('span', 's-main'); main.append(el('span', 's-title', f.name));
     const tools = el('span', 's-tools');
-    const res = el('span', 't', '↻'); res.title = 'Retomar a última conversa';
-    res.onclick = (e) => { e.stopPropagation(); openFolder(f.path, 'continue', f.name); };
-    tools.append(res);
+    const act = el('button', 't', '⋯'); act.type = 'button'; act.title = 'Ações do projeto'; act.setAttribute('aria-label', 'Ações de ' + f.name);
+    act.onclick = (e) => { e.stopPropagation(); projectMenu(f, act); };
+    act.onkeydown = (e) => e.stopPropagation(); // Enter no botao nao abre o projeto
+    tools.append(act);
     b.append(avatar(f.name), main, tools);
     b.title = f.path;
     b.onclick = () => openFolder(f.path, 'new', f.name);
+    b.oncontextmenu = (e) => { e.preventDefault(); projectMenu(f, b); };
     b.onkeydown = (e) => { if (e.key === 'Enter') openFolder(f.path, 'new', f.name); };
     pb.append(b);
   }
+  renderTabs();
   renderPlanMini();
+}
+
+// ---------- abas ----------
+function renderTabs() {
+  const strip = $('tabstrip'); strip.textContent = '';
+  $('tabbar').hidden = !tabs.size;
+  for (const [id, t] of tabs) {
+    const on = id === active;
+    const tab = el('div', 'tab' + (on ? ' active' : '') + (t.ended ? ' ended' : ''));
+    tab.tabIndex = 0; tab.setAttribute('role', 'tab'); tab.setAttribute('aria-selected', String(on)); tab.title = `${t.title} — ${t.cwd}`;
+    const x = el('button', 'x', '×'); x.type = 'button'; x.title = 'Fechar sessão (Ctrl+W)'; x.setAttribute('aria-label', 'Fechar ' + t.title);
+    x.onclick = (e) => { e.stopPropagation(); closeTab(id); };
+    tab.append(el('span', 'dot'), el('span', 'n', t.title), x);
+    tab.onclick = () => activate(id);
+    tab.onkeydown = (e) => { if (e.key === 'Enter' && e.target === tab) activate(id); };
+    tab.onmousedown = (e) => { if (e.button === 1) e.preventDefault(); }; // sem a rolagem automatica do botao do meio
+    tab.onauxclick = (e) => { if (e.button === 1) closeTab(id); };
+    tab.oncontextmenu = (e) => { e.preventDefault(); showTabMenu(id, e.clientX, e.clientY); };
+    strip.append(tab);
+    if (on) requestAnimationFrame(() => tab.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+  }
+}
+
+// ---------- fixar a sessao como projeto ----------
+const isPinned = (path) => config.favorites.some((f) => samePath(f.path, path));
+function projectName(t) { // sessoes sem projeto levam o nome da pasta, nao "Nova sessão 2"
+  const n = t.title.replace(/ \(retomada\)$/, '');
+  return /^Nova sessão( \d+)?$/.test(n) ? lastName(t.cwd) : n;
+}
+async function togglePin(t) {
+  const was = isPinned(t.cwd);
+  await (was ? unpin(t.cwd) : pin({ name: projectName(t), path: t.cwd }));
+  toast(was ? 'Projeto desafixado.' : 'Fixado em Projetos.');
+}
+function pinButton(t) {
+  const on = isPinned(t.cwd);
+  const b = el('button', 'pin' + (on ? ' on' : '')); b.type = 'button';
+  b.title = on ? 'Desafixar dos projetos' : 'Fixar como projeto';
+  b.setAttribute('aria-label', b.title); b.setAttribute('aria-pressed', String(on));
+  b.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5.500 2h5M6.500 2v4.500L4.500 9.500h7l-2-3V2M8 9.500V14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  b.onclick = (e) => { e.stopPropagation(); togglePin(t); };
+  return b;
 }
 
 function renderPlanMini() {
@@ -111,6 +156,34 @@ function renderPlanMini() {
   set('pm-5', 'pm-5-bar', p ? p.fiveHour : null, p && p.fiveHourReset, false);
   set('pm-7', 'pm-7-bar', p ? p.sevenDay : null, p && p.sevenDayReset, true);
 }
+
+// ---------- acoes do projeto ----------
+function projectMenu(f, anchor) {
+  const m = $('ctxmenu'); m.textContent = '';
+  const add = (label, fn) => { const b = el('button', '', label); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.onclick = (e) => { e.stopPropagation(); hideMenu(); fn(); }; m.append(b); };
+  m.append(el('div', 'cap', f.name));
+  add('Retomar a última conversa', () => openFolder(f.path, 'continue', f.name));
+  add('Renomear', () => askRename(f.path));
+  const r = anchor.getBoundingClientRect();
+  placeMenu(r.left, r.bottom + 4);
+}
+let renaming = null; // pasta do projeto sendo renomeado
+function askRename(path) {
+  const f = config.favorites.find((x) => samePath(x.path, path)); if (!f) return;
+  renaming = path; $('rn-input').value = f.name; $('rename').hidden = false; $('rn-input').select(); $('rn-input').focus();
+}
+function closeRename() { $('rename').hidden = true; renaming = null; }
+$('rn-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const name = $('rn-input').value.trim(), path = renaming;
+  if (!name || !path) return;
+  closeRename();
+  for (const it of [...config.favorites, ...(config.recents || [])]) if (samePath(it.path, path)) it.name = name; // so o nome no app; a pasta nao muda
+  await saveConfig(); refreshLists();
+};
+$('rn-cancel').onclick = closeRename;
+$('rename').onclick = (e) => { if (e.target === $('rename')) closeRename(); };
+$('rename').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); closeRename(); } });
 
 // ---------- tela inicial ----------
 async function homeRows() {
@@ -130,11 +203,12 @@ async function renderHome() {
     const t = el('div', 'tile' + (ok ? '' : ' missing')); t.tabIndex = 0; t.setAttribute('role', 'button');
     const tx = el('span', 'tx'); tx.append(el('span', 'name', f.name), el('span', 'path', ok ? f.path : 'pasta não encontrada'));
     const tools = el('span', 'tools');
-    const res = el('button', 't', 'Retomar'); res.type = 'button'; res.disabled = !ok;
-    res.onclick = (e) => { e.stopPropagation(); openFolder(f.path, 'continue', f.name); };
+    const act = el('button', 't', 'Ações ▾'); act.type = 'button';
+    act.onclick = (e) => { e.stopPropagation(); projectMenu(f, act); };
+    act.onkeydown = (e) => e.stopPropagation();
     const un = el('button', 't', 'Desafixar'); un.type = 'button';
     un.onclick = (e) => { e.stopPropagation(); unpin(f.path); };
-    tools.append(res, un);
+    tools.append(act, un);
     t.append(avatar(f.name), tx, tools);
     if (ok) { t.onclick = () => openFolder(f.path, 'new', f.name); t.onkeydown = (e) => { if (e.key === 'Enter') openFolder(f.path, 'new', f.name); }; }
     tiles.append(t);
@@ -183,15 +257,15 @@ async function openFolder(path, mode, title, opts = {}) {
   const name = title || lastName(path);
   const r = await desk.openTab({ cwd: path, mode, title: name, prompt: opts.prompt });
   if (!r.ok) { showError('Não foi possível abrir: ' + r.error); toast('Não foi possível abrir: ' + r.error); return; }
-  config.recents = [{ name: name.replace(/^(Avulsa) \d+$/, '$1'), path, at: Date.now() }, ...(config.recents || []).filter((x) => !samePath(x.path, path))].slice(0, 12);
+  config.recents = [{ name: name.replace(/^(Nova sessão) \d+$/, '$1'), path, at: Date.now() }, ...(config.recents || []).filter((x) => !samePath(x.path, path))].slice(0, 12);
   await saveConfig();
   addTab(r.tabId, name + (mode === 'continue' ? ' (retomada)' : ''), path);
 }
 
 // Nova sessao = sessao avulsa (sem projeto), na sua pasta pessoal.
 function newAdhoc(prompt) {
-  const n = [...tabs.values()].filter((t) => /^Avulsa( \d+)?$/.test(t.title)).length;
-  return openFolder(config.home, 'new', n ? `Avulsa ${n + 1}` : 'Avulsa', { prompt });
+  const n = [...tabs.values()].filter((t) => /^Nova sessão( \d+)?$/.test(t.title)).length;
+  return openFolder(config.home, 'new', n ? `Nova sessão ${n + 1}` : 'Nova sessão', { prompt });
 }
 
 function showHome() {
@@ -208,7 +282,9 @@ function addTab(tabId, title, cwd, extra = {}) {
   if (tabs.has(tabId)) return;
   const box = el('div', 'term'); $('terms').append(box);
   const term = new Terminal({
-    fontFamily: 'Cascadia Code, Cascadia Mono, Consolas, monospace', fontSize: 14, lineHeight: 1.3, letterSpacing: 0.3,
+    fontFamily: 'Cascadia Code, Cascadia Mono, Consolas, monospace', fontSize: 14, lineHeight: 1.3, letterSpacing: 0,
+    // no Windows o ConPTY redesenha a tela sozinho: sem isto o xterm tambem reorganiza as linhas e sobram letras antigas
+    ...(config.winBuild ? { windowsPty: { backend: 'conpty', buildNumber: config.winBuild } } : {}),
     fontWeight: '400', fontWeightBold: '600', cursorStyle: 'bar', cursorWidth: 2, cursorBlink: true,
     minimumContrastRatio: 4.5, smoothScrollDuration: 90, scrollback: 10000, theme: isDark() ? DARK : LIGHT, allowProposedApi: true,
   });
@@ -281,12 +357,45 @@ async function showTabMenu(tabId, x, y) {
   }
   m.append(el('div', 'sep'));
   add('Nova sessão nesta pasta', () => openFolder(t.cwd, 'new', t.title.replace(/ \(retomada\)$/, '')));
+  add(isPinned(t.cwd) ? 'Desafixar dos projetos' : 'Fixar como projeto', () => togglePin(t));
   add('Fechar sessão', () => closeTab(tabId), 'danger');
-  m.hidden = false;
+  placeMenu(x, y);
+}
+function placeMenu(x, y) {
+  const m = $('ctxmenu'); m.hidden = false;
   const r = m.getBoundingClientRect();
   m.style.left = Math.max(8, Math.min(x, innerWidth - r.width - 8)) + 'px';
   m.style.top = Math.max(8, Math.min(y, innerHeight - r.height - 8)) + 'px';
-  m.querySelector('button').focus();
+  (m.querySelector('[aria-checked="true"]') || m.querySelector('button')).focus();
+}
+// Lista de opcoes aberta junto a um botao; a opcao atual vem marcada.
+function showChoices(anchor, title, items) {
+  const m = $('ctxmenu'); m.textContent = ''; m.append(el('div', 'cap', title));
+  for (const it of items) {
+    const b = el('button', 'choice', it.label); b.type = 'button';
+    b.setAttribute('role', 'menuitemradio'); b.setAttribute('aria-checked', String(!!it.checked));
+    b.onclick = () => { hideMenu(); it.run(); };
+    m.append(b);
+  }
+  const r = anchor.getBoundingClientRect();
+  placeMenu(r.left, r.bottom + 4); // sem espaco embaixo, placeMenu sobe a lista
+}
+
+// ---------- modelo ----------
+// Ids completos, para o nome mostrar exatamente a versao escolhida. Atualizar quando sair modelo novo;
+// os que nao estiverem aqui continuam disponiveis em "Ver todos no Claude".
+const MODELS = [['claude-fable-5-2', 'Fable 5.2'], ['claude-opus-5-5', 'Opus 5.5'], ['claude-sonnet-5-5', 'Sonnet 5.5'], ['claude-haiku-5-5', 'Haiku 5.5']];
+function chooseModel(e) {
+  e.stopPropagation(); // senao o clique fecha a lista que acabou de abrir
+  const id = active; const t = tabs.get(id);
+  if (!t || t.ended) return;
+  const current = (t.metrics && t.metrics.modelId) || '';
+  const send = (cmd) => { sendLine(id, cmd); t.term.focus(); };
+  showChoices(e.currentTarget, 'Modelo desta sessão', [
+    { label: 'Padrão da conta', run: () => send('/model default') },
+    ...MODELS.map(([model, label]) => ({ label, checked: current.startsWith(model), run: () => send('/model ' + model) })),
+    { label: 'Ver todos no Claude (/model)', run: () => send('/model') },
+  ]);
 }
 async function moveTab(tabId, target) {
   const r = await desk.moveTab(tabId, target);
@@ -305,7 +414,15 @@ function resetText(epoch, withDay) {
   return '  ·  reinicia ' + (withDay ? d.toLocaleDateString('pt-BR', { weekday: 'short' }) + ' ' : '') + hm;
 }
 
+// Legenda da porcentagem da barra superior.
+function contextHint(m) {
+  const what = 'Contexto usado: quanto da memória desta conversa já está ocupada. Não é o uso do seu plano.';
+  if (!m || m.ctx.pct === null) return what + '\nAinda sem dados nesta sessão.';
+  return `${what}\n${m.ctx.pct.toFixed(0)}% · ${fmt(m.ctx.tokens)} de ${fmt(m.ctx.window)} tokens${m.ctx.windowEstimated ? ' (janela estimada)' : ''}\nPerto de 100%, use /compact para resumir ou /clear para começar do zero.`;
+}
+
 function renderMetrics(m) {
+  $('chip-ctx').title = contextHint(m);
   if (!m) {
     for (const id of ['m-model', 'm-advisor', 'm-p5', 'm-p7', 't-in', 't-out', 't-cr', 't-cc', 'c-sess', 'c-day', 'chip-model', 'chip-advisor', 'm-ctx-pct']) $(id).textContent = '—';
     $('m-ctx-text').textContent = 'aguardando a primeira resposta…'; $('m-ctx-note').textContent = ''; $('chip-ctx-txt').textContent = '—';
@@ -438,6 +555,35 @@ document.querySelectorAll('.p-sec').forEach((sec) => {
   btn.onclick = () => { const c = !sec.classList.contains('collapsed'); apply(c); try { localStorage.setItem(key, c ? '1' : '0'); } catch { /* ignora */ } };
 });
 
+// ---------- atualizacao do app ----------
+let update = { status: 'idle' };
+function renderUpdate(s) {
+  update = s;
+  const b = $('btn-update');
+  const text = {
+    available: `Atualização disponível (v${s.version}) · Atualizar`,
+    downloading: `Baixando atualização… ${s.percent || 0}%`,
+    ready: 'Reiniciar para atualizar',
+    error: 'Falha na atualização · Tentar de novo',
+  }[s.status];
+  b.hidden = !text; b.textContent = text || ''; b.disabled = s.status === 'downloading';
+  b.title = s.status === 'error' ? s.message || '' : text || '';
+}
+async function askInstall() {
+  const n = (await desk.getUpdate()).sessions;
+  $('up-text').textContent = n ? `O app vai fechar e ${n === 1 ? '1 sessão aberta será encerrada' : n + ' sessões abertas serão encerradas'}.` : 'O app vai fechar e abrir já atualizado.';
+  $('upconfirm').hidden = false; $('up-cancel').focus();
+}
+$('btn-update').onclick = () => (update.status === 'ready' ? askInstall() : desk.downloadUpdate());
+$('up-cancel').onclick = () => { $('upconfirm').hidden = true; };
+$('up-ok').onclick = () => { $('upconfirm').hidden = true; desk.installUpdate(); };
+$('upconfirm').addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { e.preventDefault(); $('upconfirm').hidden = true; }
+  if (e.key === 'Tab') { e.preventDefault(); ($('up-cancel') === document.activeElement ? $('up-ok') : $('up-cancel')).focus(); }
+});
+desk.onUpdate(renderUpdate);
+desk.getUpdate().then(renderUpdate);
+
 // ---------- Claude Code nao encontrado ----------
 function showClaudeAlert() {
   const box = $('alert-claude'); box.hidden = !!config.claudeExists;
@@ -513,17 +659,22 @@ $('prompt-input').addEventListener('keydown', (e) => { if (e.key === 'Enter' && 
 $('prompt-input').addEventListener('input', (e) => { const b = e.target; b.style.height = 'auto'; b.style.height = Math.min(b.scrollHeight, 220) + 'px'; });
 $('btn-pick').onclick = async () => { const p = await desk.pickFolder(); if (p) openFolder(p, 'new'); };
 $('btn-new').onclick = () => newAdhoc();
+$('btn-tab-new').onclick = () => newAdhoc();
 $('btn-open').onclick = showHome;
 $('btn-newwin').onclick = () => desk.newWindow({});
 $('btn-home-win').onclick = () => desk.newWindow({});
 $('btn-palette').onclick = openPalette;
 $('btn-side').onclick = () => toggleUi('side-collapsed');
 $('btn-panel').onclick = () => toggleUi('panel-collapsed');
-$('btn-theme').onclick = async () => {
-  const i = THEMES.findIndex((x) => x[0] === (config.theme || 'auto'));
-  config.theme = THEMES[(i + 1) % THEMES.length][0];
-  await saveConfig(); applyTheme();
+$('btn-theme').onclick = (e) => {
+  e.stopPropagation();
+  showChoices(e.currentTarget, 'Tema', THEMES.map(([value, name]) => ({
+    label: name[0].toUpperCase() + name.slice(1), checked: value === (config.theme || 'auto'),
+    run: async () => { config.theme = value; await saveConfig(); applyTheme(); },
+  })));
 };
+$('btn-model').onclick = chooseModel;
+$('btn-model-panel').onclick = chooseModel;
 $('sk-search').oninput = renderSkills;
 $('pal-input').oninput = renderPalette;
 $('pal-input').onkeydown = (e) => {

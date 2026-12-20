@@ -12,6 +12,13 @@ function pick(obj, ...paths) {
 
 function num(v) { return typeof v === 'number' && isFinite(v) ? v : null; }
 
+// "claude-sonnet-5-5" vira "Sonnet 5.5". Ids fora desse formato voltam como null.
+function versionedName(id) {
+  const m = /^claude-([a-z]+)-(\d{1,2})(?:-(\d{1,2}))?(?:-\d{8})?(\[1m\])?$/i.exec(id || '');
+  if (!m) return null;
+  return m[1][0].toUpperCase() + m[1].slice(1) + ' ' + m[2] + (m[3] ? '.' + m[3] : '') + (m[4] ? ' (1M)' : '');
+}
+
 function windowFor(modelId, payload) {
   const fromPayload = num(pick(payload, 'context_window.context_window_size'));
   if (fromPayload) return { size: fromPayload, estimated: false };
@@ -22,7 +29,7 @@ function windowFor(modelId, payload) {
 function build(payload, transcript, advisor) {
   payload = payload || {};
   const modelId = pick(payload, 'model.id') || (transcript && transcript.model) || null;
-  const modelName = pick(payload, 'model.display_name') || modelId;
+  const modelName = versionedName(modelId) || pick(payload, 'model.display_name') || modelId;
   const win = windowFor(modelId, payload);
 
   let ctxTokens = null, ctxPct = null, ctxSource = null;
@@ -77,4 +84,4 @@ class PlanTracker {
   }
 }
 
-module.exports = { build, pick, PlanTracker };
+module.exports = { build, pick, versionedName, PlanTracker };

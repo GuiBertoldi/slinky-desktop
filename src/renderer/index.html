@@ -16,7 +16,7 @@
       <span id="win-label" class="muted" hidden></span>
     </div>
     <div class="side-actions">
-      <button id="btn-new" class="new" title="Nova sessão avulsa (Ctrl+T)"><span class="plus" aria-hidden="true">+</span> Nova sessão</button>
+      <button id="btn-new" class="new" title="Nova sessão (Ctrl+T)"><span class="plus" aria-hidden="true">+</span> Nova sessão</button>
       <button id="btn-open" class="icon" title="Abrir outra pasta (Ctrl+O)" aria-label="Abrir outra pasta">
         <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 5.5A1.5 1.5 0 0 1 3.5 4h2.6l1.4 1.5h5A1.5 1.5 0 0 1 14 7v4.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
       </button>
@@ -39,7 +39,7 @@
         <div class="pm-row"><span>Plano total · semana</span><b id="pm-7" class="mono">—</b></div>
         <div class="meter thin"><div id="pm-7-bar"></div></div>
       </div>
-      <button id="btn-theme" class="ghost" title="Alternar tema">Tema: automático</button>
+      <button id="btn-theme" class="ghost" title="Escolher o tema" aria-haspopup="menu">Tema: automático</button>
     </div>
   </aside>
 
@@ -53,10 +53,11 @@
         <span id="tb-path" class="tb-path mono"></span>
       </div>
       <div class="spacer"></div>
+      <button id="btn-update" class="update" type="button" hidden></button>
       <div id="tb-chips" class="chips-top" hidden>
-        <span class="chip" title="Modelo desta sessão"><span id="chip-model">—</span></span>
+        <button type="button" id="btn-model" class="chip pick" title="Trocar o modelo desta sessão" aria-haspopup="menu"><span id="chip-model">—</span> <i aria-hidden="true">▾</i></button>
         <span class="chip" title="Modelo do advisor">advisor <b id="chip-advisor">—</b></span>
-        <span class="chip ctx" title="Contexto usado"><i class="mini"><b id="chip-ctx-bar"></b></i><span id="chip-ctx-txt" class="mono">—</span></span>
+        <span class="chip ctx" id="chip-ctx">contexto <i class="mini"><b id="chip-ctx-bar"></b></i><span id="chip-ctx-txt" class="mono">—</span></span>
       </div>
       <button id="btn-palette" class="soft" title="Escolher uma skill (Ctrl+K)">Skills <kbd>Ctrl K</kbd></button>
       <button id="btn-panel" class="icon" title="Detalhes da sessão (Ctrl+J)" aria-label="Detalhes da sessão">
@@ -65,14 +66,19 @@
       <div class="winctl-space" aria-hidden="true"></div>
     </header>
 
+    <div id="tabbar" hidden>
+      <div id="tabstrip" role="tablist" aria-label="Sessões abertas"></div>
+      <button id="btn-tab-new" class="icon" type="button" title="Nova sessão em outra aba (Ctrl+T)" aria-label="Nova aba"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+    </div>
+
     <main id="content">
       <section id="home" class="view">
         <div class="home-wrap">
           <h1 class="greet">Por onde começamos?</h1>
           <form id="open-form" autocomplete="off">
             <div class="composer">
-              <textarea id="prompt-input" rows="2" spellcheck="true" aria-label="Mensagem para começar uma sessão" placeholder="Descreva o que você quer fazer. Enter inicia uma sessão avulsa com essa mensagem."></textarea>
-              <button type="submit" class="primary" title="Inicia uma sessão avulsa (Enter)">Iniciar</button>
+              <textarea id="prompt-input" rows="2" spellcheck="true" aria-label="Mensagem para começar uma sessão" placeholder="Descreva o que você quer fazer. Enter inicia uma nova sessão com essa mensagem."></textarea>
+              <button type="submit" class="primary" title="Inicia uma nova sessão (Enter)">Iniciar</button>
             </div>
             <div id="open-error" class="error" role="alert" hidden></div>
             <div class="quick">
@@ -108,6 +114,7 @@
             <header class="p-sec-h"><h3>Sessão</h3><button type="button" class="fold-btn" aria-expanded="true" title="Minimizar" aria-label="Minimizar Sessão"></button></header>
             <div class="p-body">
               <div class="kv"><span>Modelo</span><b id="m-model" class="mono">—</b></div>
+              <button type="button" id="btn-model-panel" class="wide" aria-haspopup="menu">Trocar modelo ▾</button>
               <div class="kv"><span>Advisor</span><b id="m-advisor" class="mono">—</b></div>
               <div class="kv"><span>Pasta</span><b id="m-cwd" class="mono path">—</b></div></div>
           </section>
@@ -175,6 +182,30 @@
       <button type="button" id="cf-ok" class="danger-solid">Encerrar sessões</button>
     </div>
   </div>
+</div>
+
+<div id="upconfirm" class="overlay" hidden>
+  <div class="dialog confirm" role="alertdialog" aria-modal="true" aria-labelledby="up-title" aria-describedby="up-text">
+    <h2 id="up-title">Reiniciar para atualizar?</h2>
+    <p id="up-text"></p>
+    <p class="muted small">As conversas continuam salvas no histórico do Claude e podem ser retomadas depois.</p>
+    <div class="cf-actions">
+      <button type="button" id="up-cancel">Depois</button>
+      <button type="button" id="up-ok" class="primary">Reiniciar e atualizar</button>
+    </div>
+  </div>
+</div>
+
+<div id="rename" class="overlay" hidden>
+  <form id="rn-form" class="dialog confirm" role="dialog" aria-modal="true" aria-labelledby="rn-title" autocomplete="off">
+    <h2 id="rn-title">Renomear projeto</h2>
+    <input id="rn-input" type="text" maxlength="60" aria-label="Nome do projeto" spellcheck="false">
+    <p class="muted small">Muda só o nome mostrado no app. A pasta no computador continua igual.</p>
+    <div class="cf-actions">
+      <button type="button" id="rn-cancel">Cancelar</button>
+      <button type="submit" class="primary">Renomear</button>
+    </div>
+  </form>
 </div>
 
 <div id="ctxmenu" class="menu" role="menu" hidden></div>
