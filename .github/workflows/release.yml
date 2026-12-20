@@ -17,12 +17,17 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # o atualizador compara com a versao do package.json: uma tag diferente dela nunca seria detectada
+      - run: node -e "if ('v' + require('./package.json').version !== process.env.GITHUB_REF_NAME) { console.error('A tag difere da versao do package.json'); process.exit(1) }"
       - run: npm ci
       - run: npm test
       - run: npm run dist
       - uses: softprops/action-gh-release@v2
         with:
-          files: dist/Slinky-Desktop-Setup.exe
+          files: |
+            dist/Slinky-Desktop-Setup.exe
+            dist/Slinky-Desktop-Setup.exe.blockmap
+            dist/latest.yml
           generate_release_notes: true
 
   linux:
@@ -33,6 +38,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # o atualizador compara com a versao do package.json: uma tag diferente dela nunca seria detectada
+      - run: node -e "if ('v' + require('./package.json').version !== process.env.GITHUB_REF_NAME) { console.error('A tag difere da versao do package.json'); process.exit(1) }"
       - run: npm ci
       - run: npm test
       - run: npm run dist:linux
@@ -41,4 +48,5 @@ jobs:
           files: |
             dist/Slinky-Desktop-x86_64.AppImage
             dist/Slinky-Desktop-amd64.deb
+            dist/latest-linux.yml
           generate_release_notes: true
