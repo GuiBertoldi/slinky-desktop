@@ -29,6 +29,7 @@ contextBridge.exposeInMainWorld('desk', {
   readClipboard: () => ipcRenderer.invoke('clip:read'),
   writeClipboard: (t) => ipcRenderer.send('clip:write', t),
   onData: (cb) => on('pty:data', cb),
+  onActivity: (cb) => on('activity', cb),
   onExit: (cb) => on('pty:exit', cb),
   onMetrics: (cb) => on('metrics', cb),
   onRelease: (cb) => on('tab:release', cb),

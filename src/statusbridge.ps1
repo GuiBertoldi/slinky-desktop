@@ -6,6 +6,20 @@ $raw = [Console]::In.ReadToEnd()
 
 $dir = $env:SLINKY_STATUS_DIR
 $tab = $env:SLINKY_TAB
+
+# Chamado tambem pelos hooks. Aqui nada pode ir para a saida: o Claude Code juntaria o texto a conversa.
+$hook = $null
+try { $hook = ($raw | ConvertFrom-Json).hook_event_name } catch { }
+if ($hook) {
+  if ($dir -and $tab) {
+    New-Item -ItemType Directory -Force -Path $dir | Out-Null
+    $tmp = Join-Path $dir "$tab.$PID.tmp"
+    [System.IO.File]::WriteAllText($tmp, (@{ event = $hook } | ConvertTo-Json -Compress), (New-Object System.Text.UTF8Encoding($false)))
+    Move-Item -Force -Path $tmp -Destination (Join-Path $dir "$tab.state")
+  }
+  exit 0
+}
+
 if ($dir -and $tab) {
   New-Item -ItemType Directory -Force -Path $dir | Out-Null
   $tmp = Join-Path $dir "$tab.tmp"

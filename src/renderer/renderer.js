@@ -56,6 +56,16 @@ async function saveConfig() {
   config = { ...(await desk.saveConfig({ favorites: config.favorites, recents: config.recents, theme: config.theme })), ...keep };
 }
 
+// ---------- indicador de atividade ----------
+const ACTIVITY = { working: 'Claude trabalhando', waiting: 'Claude esperando a sua resposta', idle: 'Claude parado', ended: 'Sessão encerrada' };
+function paintDot(d, t) {
+  const state = t.ended ? 'ended' : t.activity || 'idle';
+  d.className = 'dot ' + state; d.title = ACTIVITY[state];
+  d.setAttribute('role', 'img'); d.setAttribute('aria-label', ACTIVITY[state]);
+  d.style.animationDelay = -(Date.now() % 800) + 'ms'; // a lista e redesenhada: o giro continua de onde estava
+}
+function activityDot(id, t) { const d = el('span'); d.dataset.tab = id; paintDot(d, t); return d; }
+
 // ---------- barra lateral ----------
 function ago(ts) {
   const m = Math.round((Date.now() - ts) / 60000);
@@ -80,7 +90,7 @@ function renderSidebar() {
     const x = el('span', 't', '×'); x.title = 'Fechar sessão';
     x.onclick = (e) => { e.stopPropagation(); closeTab(id); };
     tools.append(more, x);
-    b.append(el('span', 'dot'), main, pinButton(t), tools);
+    b.append(activityDot(id, t), main, pinButton(t), tools);
     b.onclick = () => activate(id);
     b.onkeydown = (e) => { if (e.key === 'Enter') activate(id); };
     b.oncontextmenu = (e) => { e.preventDefault(); showTabMenu(id, e.clientX, e.clientY); };
@@ -118,7 +128,7 @@ function renderTabs() {
     tab.tabIndex = 0; tab.setAttribute('role', 'tab'); tab.setAttribute('aria-selected', String(on)); tab.title = `${t.title} — ${t.cwd}`;
     const x = el('button', 'x', '×'); x.type = 'button'; x.title = 'Fechar sessão (Ctrl+W)'; x.setAttribute('aria-label', 'Fechar ' + t.title);
     x.onclick = (e) => { e.stopPropagation(); closeTab(id); };
-    tab.append(el('span', 'dot'), el('span', 'n', t.title), x);
+    tab.append(activityDot(id, t), el('span', 'n', t.title), x);
     tab.onclick = () => activate(id);
     tab.onkeydown = (e) => { if (e.key === 'Enter' && e.target === tab) activate(id); };
     tab.onmousedown = (e) => { if (e.button === 1) e.preventDefault(); }; // sem a rolagem automatica do botao do meio
@@ -305,7 +315,7 @@ function addTab(tabId, title, cwd, extra = {}) {
   term.onResize(({ cols, rows }) => desk.resize(tabId, cols, rows));
 
   const ss = extra.skillState || { on: [], off: [] };
-  const t = { title, cwd, term, fit, el: box, ended: !!extra.ended, metrics: extra.metrics || null, skills: [], skillOn: new Set(ss.on), skillOff: new Set(ss.off) };
+  const t = { title, cwd, term, fit, el: box, ended: !!extra.ended, metrics: extra.metrics || null, activity: extra.activity || 'idle', skills: [], skillOn: new Set(ss.on), skillOff: new Set(ss.off) };
   tabs.set(tabId, t);
   
   if (extra.buffer) term.write(extra.buffer); // sessao vinda de outra janela: reexibe o historico
@@ -604,6 +614,11 @@ function showClaudeAlert() {
 
 // ---------- eventos ----------
 desk.onData((id, data) => { const t = tabs.get(id); if (t) t.term.write(data); });
+desk.onActivity((id, activity) => {
+  const t = tabs.get(id); if (!t) return;
+  t.activity = activity;
+  document.querySelectorAll(`.dot[data-tab="${id}"]`).forEach((d) => paintDot(d, t));
+});
 desk.onExit((id) => {
   const t = tabs.get(id); if (!t) return;
   t.ended = true; t.term.write('\r\n\x1b[2m[sessão encerrada — feche a sessão]\x1b[0m\r\n'); renderSidebar();
@@ -635,7 +650,7 @@ $('confirm').addEventListener('keydown', (e) => {
 });
 $('confirm').onclick = (e) => { if (e.target === $('confirm')) answerClose(false); };
 desk.onRelease((id) => removeView(id)); // a sessao foi para outra janela
-desk.onAdopt((info) => addTab(info.tabId, info.title, info.cwd, { buffer: info.buffer, metrics: info.metrics, ended: info.ended, skillState: info.skillState }));
+desk.onAdopt((info) => addTab(info.tabId, info.title, info.cwd, { buffer: info.buffer, metrics: info.metrics, ended: info.ended, skillState: info.skillState, activity: info.activity }));
 desk.onConfig((cfg) => {
   config = { ...config, favorites: cfg.favorites, recents: cfg.recents, theme: cfg.theme };
   applyTheme(); refreshLists();
@@ -732,7 +747,7 @@ window.addEventListener('keydown', (e) => {
   const attach = new URLSearchParams(location.search).get('attach');
   if (attach) {
     const info = await desk.attachInfo(attach);
-    if (info) addTab(info.tabId, info.title, info.cwd, { buffer: info.buffer, metrics: info.metrics, ended: info.ended, skillState: info.skillState });
+    if (info) addTab(info.tabId, info.title, info.cwd, { buffer: info.buffer, metrics: info.metrics, ended: info.ended, skillState: info.skillState, activity: info.activity });
     else toast('A sessão não existe mais.');
   }
 })();

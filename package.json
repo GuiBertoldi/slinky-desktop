@@ -1,12 +1,12 @@
 {
   "name": "slinky-desktop",
   "productName": "Slinky Desktop",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Interface gráfica para o Claude Code (Windows e Linux): abas, várias janelas e painel com modelo, contexto e uso do plano, mantendo o terminal real. Projeto independente.",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node --test test/transcript.test.js test/skills.test.js test/claude-path.test.js test/updater.test.js",
+    "test": "node --test test/transcript.test.js test/skills.test.js test/claude-path.test.js test/updater.test.js test/activity.test.js",
     "dist:dir": "electron-builder --dir --publish never",
     "dist": "electron-builder --win nsis --publish never",
     "dist:linux": "electron-builder --linux --publish never",

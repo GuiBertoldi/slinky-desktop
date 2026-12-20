@@ -79,7 +79,7 @@ button.new .plus { display: inline-grid; place-items: center; width: 20px; heigh
 .s-item:hover { background: var(--surface2); }
 .s-item.active { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-soft), var(--shadow); }
 .s-item .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin: 0 2px; }
-.s-item.ended .dot { background: var(--line); }
+.s-item.ended .dot { background-color: var(--line); }
 .s-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .s-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .s-sub { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -130,7 +130,7 @@ button.new .plus { display: inline-grid; place-items: center; width: 20px; heigh
 .tab:hover { background: var(--surface2); }
 .tab.active { background: var(--surface); border-color: var(--accent); color: var(--text); font-weight: 600; }
 .tab .dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
-.tab.ended .dot { background: var(--line); }
+.tab.ended .dot { background-color: var(--line); }
 .tab .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tab .x { flex: none; width: 20px; height: 20px; padding: 0; line-height: 1; border: 0; background: transparent; color: var(--muted); border-radius: 5px; }
 .tab .x:hover { background: var(--line-soft); color: var(--text); }
@@ -294,3 +294,10 @@ button.wide { width: 100%; margin: 4px 0; padding: 4px 10px; font-size: 12.5px; 
 .xterm .xterm-viewport::-webkit-scrollbar-thumb { background: var(--line); border-radius: 6px; }
 .xterm .xterm-viewport { background-color: transparent !important; }
 .xterm .xterm-decoration-top { border-radius: 4px; }
+
+/* indicador de atividade: anel girando = trabalhando; amarelo = esperando voce */
+.s-item .dot, .tab .dot { flex: none; width: 13px; height: 13px; box-sizing: border-box; border: 3px solid transparent; border-radius: 50%; background-clip: content-box; }
+.s-item .dot.working, .tab .dot.working { background: transparent; border: 2.5px solid var(--accent); border-right-color: transparent; animation: dot-spin .8s linear infinite; }
+.s-item .dot.waiting, .tab .dot.waiting { background-color: #d99a00; }
+@keyframes dot-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .dot.working { animation-duration: 3s !important; } }

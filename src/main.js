@@ -10,6 +10,7 @@ const { build, PlanTracker } = require('./lib/metrics');
 const { discover } = require('./lib/skills');
 const { createUpdater } = require('./lib/updater');
 const { findClaude, spawnSpec, sessionEnv, bridgeCommand } = require('./lib/claude-path');
+const { HOOK_EVENTS, fromEvent, fromInput } = require('./lib/activity');
 
 const HOME = os.homedir();
 
@@ -91,7 +92,8 @@ function prepareBridge() {
   const settings = path.join(dir, 'claude-settings.json');
   const bridge = bridgeCommand({ nodeBridge, psBridge, execPath: process.execPath });
   // Sem nenhuma das opcoes nao ha barra de status: o painel usa so o historico da conversa.
-  const cfg = bridge.command ? { statusLine: { type: 'command', command: bridge.command } } : {};
+  const run = { type: 'command', command: bridge.command };
+  const cfg = bridge.command ? { statusLine: run, hooks: Object.fromEntries(HOOK_EVENTS.map((ev) => [ev, [{ hooks: [run] }]])) } : {};
   fs.writeFileSync(settings, JSON.stringify(cfg, null, 2));
   return settings;
 }
@@ -188,6 +190,7 @@ function openTab(ownerWinId, { cwd, mode, title, prompt }) {
     tabId, term, pid: term.pid, cwd, title: title || path.basename(cwd), ownerWinId,
     sessionId: mode === 'continue' ? null : sessionId,
     statusFile: path.join(statusDir(), tabId + '.json'),
+    stateFile: path.join(statusDir(), tabId + '.state'), stateSeen: 0, activity: 'idle',
     reader: null, readerFile: null, lastPlan: null, lastMetrics: null, planTracker: new PlanTracker(),
     skillState: { on: [], off: [] }, lastDataAt: Date.now(),
     buffer: '', hold: false, ended: false,
@@ -204,7 +207,7 @@ function openTab(ownerWinId, { cwd, mode, title, prompt }) {
     tab.ended = true;
     sendToWin(tab.ownerWinId, 'pty:exit', tabId, e.exitCode);
     tabs.delete(tabId);
-    try { fs.rmSync(tab.statusFile, { force: true }); } catch { /* ok */ }
+    try { fs.rmSync(tab.statusFile, { force: true }); fs.rmSync(tab.stateFile, { force: true }); } catch { /* ok */ }
   });
   return { tabId };
 }
@@ -227,10 +230,30 @@ function closeTab(tabId) {
   if (!tab) return;
   tabs.delete(tabId);
   try { tab.term.kill(); } catch { /* ja encerrou */ }
-  try { fs.rmSync(tab.statusFile, { force: true }); } catch { /* ok */ }
+  try { fs.rmSync(tab.statusFile, { force: true }); fs.rmSync(tab.stateFile, { force: true }); } catch { /* ok */ }
 }
 
-const tabInfo = (t) => ({ tabId: t.tabId, title: t.title, cwd: t.cwd, buffer: t.buffer, metrics: t.lastMetrics, ended: t.ended, skillState: t.skillState });
+const tabInfo = (t) => ({ tabId: t.tabId, title: t.title, cwd: t.cwd, buffer: t.buffer, metrics: t.lastMetrics, ended: t.ended, skillState: t.skillState, activity: t.activity });
+
+function setActivity(tab, activity) {
+  if (activity === tab.activity) return;
+  tab.activity = activity;
+  sendToWin(tab.ownerWinId, 'activity', tab.tabId, activity);
+}
+function tickActivity() {
+  for (const tab of tabs.values()) {
+    // trabalhando, o Claude redesenha a tela o tempo todo: 3 s de silencio depois da resposta = parou
+    if (tab.answeredAt && Date.now() - Math.max(tab.answeredAt, tab.lastDataAt) > 3000) { tab.answeredAt = 0; setActivity(tab, 'idle'); }
+    try {
+      const at = fs.statSync(tab.stateFile).mtimeMs;
+      if (at === tab.stateSeen) continue;
+      const { event } = JSON.parse(fs.readFileSync(tab.stateFile, 'utf8'));
+      tab.stateSeen = at;
+      tab.answeredAt = 0;
+      setActivity(tab, fromEvent(event, tab.activity));
+    } catch { /* nenhum hook ainda, ou arquivo sendo trocado */ }
+  }
+}
 
 // Move a sessao (o processo continua o mesmo) para outra janela, existente ou nova.
 function moveTab(tabId, target, fromWin) {
@@ -322,7 +345,10 @@ ipcMain.handle('tab:attach-info', (_e, tabId) => {
   return info;
 });
 ipcMain.on('tab:skills', (_e, id, state) => { const t = tabs.get(id); if (t) t.skillState = { on: state.on || [], off: state.off || [] }; });
-ipcMain.on('pty:write', (_e, id, data) => { const t = tabs.get(id); if (t) t.term.write(data); });
+ipcMain.on('pty:write', (_e, id, data) => { const t = tabs.get(id); if (t) { t.term.write(data); const next = fromInput(data, t.activity);
+    // Recusar a permissao nao dispara hook: se a resposta nao for seguida de trabalho, volta a parado.
+    if (next !== t.activity) t.answeredAt = t.activity === 'waiting' && next === 'working' ? Date.now() : 0;
+    setActivity(t, next); } });
 ipcMain.on('pty:resize', (_e, id, cols, rows) => {
   const t = tabs.get(id);
   if (t && cols > 0 && rows > 0) { try { t.term.resize(cols, rows); } catch { /* ignora */ } }
@@ -381,6 +407,7 @@ app.whenReady().then(() => {
   applyThemeSource(loadConfig().theme);
   createWindow();
   setInterval(tickMetrics, 1500);
+  setInterval(tickActivity, 300);
   updater.start();
 });
 

@@ -39,7 +39,7 @@ O painel da direita mostra o contexto usado, a franquia que a sessão consumiu, 
 ## Como funciona
 
 1. **Abre o seu Claude Code.** O app procura o `claude` já instalado (no PATH ou nos locais comuns) e o executa dentro de um terminal embutido (xterm.js com node-pty). É o mesmo programa que você abriria no PowerShell: tudo o que funciona nele funciona aqui, e o seu login, as suas skills, os seus plugins e as suas configurações são os mesmos.
-2. **Recebe os números do painel pelo próprio Claude Code.** O app inicia o Claude com um arquivo de configuração extra (`--settings`) que liga a linha de status. A cada atualização, o Claude entrega ao app o modelo, o contexto e o uso do plano. Nada é alterado no seu `settings.json`.
+2. **Recebe os números do painel pelo próprio Claude Code.** O app inicia o Claude com um arquivo de configuração extra (`--settings`) que liga a linha de status e alguns hooks, para mostrar quando ele está trabalhando. A cada atualização, o Claude entrega ao app o modelo, o contexto e o uso do plano. Nada é alterado no seu `settings.json`.
 3. **Lê o histórico só para contar.** Para somar tokens e detectar as skills em uso, o app lê os arquivos de conversa do Claude Code. Ele só lê e nunca escreve neles.
 4. **Tudo fica na sua máquina.** O app não faz login, não guarda credenciais e não envia os seus dados para fora. A única conexão que ele faz por conta própria é a consulta de versão nova nas *Releases* do GitHub (app instalado).
 
@@ -154,7 +154,8 @@ A lista fica salva só no seu computador (`%APPDATA%\Slinky Desktop` no Windows,
 
 ## Como os dados do painel são obtidos
 
-- **Barra de status do Claude Code.** Cada sessão aberta pelo app usa uma configuração própria (`--settings`) que registra um pequeno script de barra de status. Ele grava o que o Claude Code informa (modelo, contexto, uso do plano) numa pasta do app. O seu `~/.claude/settings.json` **não é alterado** e as sessões abertas fora do app não são afetadas.
+- **Barra de status do Claude Code.** Cada sessão aberta pelo app usa uma configuração própria (`--settings`) que registra um pequeno script como barra de status e como hook. Ele grava o que o Claude Code informa (modelo, contexto, uso do plano e se está trabalhando) numa pasta do app. O seu `~/.claude/settings.json` **não é alterado** e as sessões abertas fora do app não são afetadas.
+- **Indicador de atividade.** Na aba e na barra lateral: anel girando enquanto o Claude trabalha, amarelo quando ele espera a sua permissão, verde quando está parado.
 - **Histórico das conversas.** O app **só lê** os arquivos de conversa do Claude Code (`~/.claude/projects`) para contar tokens e detectar as skills usadas. Nada é escrito neles.
 - **Skills.** A lista vem das pastas do Claude Code no seu computador (projeto, usuário e plugins).
 - Tudo é local. O app não envia os seus dados para fora do seu computador; o app instalado só consulta o GitHub para saber se há versão nova.

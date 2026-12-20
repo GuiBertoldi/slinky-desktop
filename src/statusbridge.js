@@ -12,6 +12,19 @@ process.stdin.on('end', () => {
   try { p = JSON.parse(raw); } catch { /* ignora */ }
   const dir = process.env.SLINKY_STATUS_DIR;
   const tab = process.env.SLINKY_TAB;
+  // Chamado tambem pelos hooks (o Claude comecou, parou ou pede permissao). Aqui nada pode ir para a
+  // saida: o Claude Code juntaria o texto a conversa.
+  if (p.hook_event_name) {
+    if (dir && tab) {
+      try {
+        fs.mkdirSync(dir, { recursive: true });
+        const tmp = path.join(dir, tab + '.' + process.pid + '.tmp');
+        fs.writeFileSync(tmp, JSON.stringify({ event: p.hook_event_name }));
+        fs.renameSync(tmp, path.join(dir, tab + '.state'));
+      } catch { /* sem indicador */ }
+    }
+    return;
+  }
   if (dir && tab) {
     try {
       fs.mkdirSync(dir, { recursive: true });
