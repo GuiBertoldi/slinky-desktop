@@ -6,6 +6,10 @@ Uma interface de desktop para o **[Claude Code](https://code.claude.com/docs)**:
 
 *English summary: a Windows and Linux desktop app (Electron) that runs your installed Claude Code inside tabbed and multi-window terminals, with a side panel for model, context and plan usage. You need Claude Code installed and logged in. See "Requisitos".*
 
+## Por que "Slinky"?
+
+O nome é uma homenagem ao meu cachorro salsicha, que também inspirou o ícone. O projeto foi criado por [GuiBertoldi](https://github.com/GuiBertoldi).
+
 ## O que ele faz
 
 - **Sessões em abas** na barra lateral, cada uma com o terminal completo do Claude Code.
@@ -26,14 +30,14 @@ O app procura o Claude Code no `PATH` e nos locais de instalação comuns (inclu
 
 ## Instalação
 
-Troque `USUARIO` pelo dono do repositório no GitHub.
+Troque `GuiBertoldi` pelo dono do repositório no GitHub.
 
 ### Windows
 
 No Prompt de Comando (CMD):
 
 ```cmd
-curl -L -o Slinky-Desktop-Setup.exe https://github.com/USUARIO/slinky-desktop/releases/latest/download/Slinky-Desktop-Setup.exe && Slinky-Desktop-Setup.exe
+curl -L -o Slinky-Desktop-Setup.exe https://github.com/GuiBertoldi/slinky-desktop/releases/latest/download/Slinky-Desktop-Setup.exe && Slinky-Desktop-Setup.exe
 ```
 
 Ou baixe o `.exe` mais recente em *Releases* e execute.
@@ -45,7 +49,7 @@ Ou baixe o `.exe` mais recente em *Releases* e execute.
 **Debian, Ubuntu e derivados (pacote `.deb`):**
 
 ```bash
-curl -L -o slinky-desktop.deb https://github.com/USUARIO/slinky-desktop/releases/latest/download/Slinky-Desktop-amd64.deb && sudo apt install ./slinky-desktop.deb
+curl -L -o slinky-desktop.deb https://github.com/GuiBertoldi/slinky-desktop/releases/latest/download/Slinky-Desktop-amd64.deb && sudo apt install ./slinky-desktop.deb
 ```
 
 Depois, abra **Slinky Desktop** pelo menu de aplicativos ou rode `slinky-desktop`.
@@ -53,7 +57,7 @@ Depois, abra **Slinky Desktop** pelo menu de aplicativos ou rode `slinky-desktop
 **Qualquer distribuição (AppImage):**
 
 ```bash
-curl -L -o Slinky-Desktop.AppImage https://github.com/USUARIO/slinky-desktop/releases/latest/download/Slinky-Desktop-x86_64.AppImage && chmod +x Slinky-Desktop.AppImage && ./Slinky-Desktop.AppImage
+curl -L -o Slinky-Desktop.AppImage https://github.com/GuiBertoldi/slinky-desktop/releases/latest/download/Slinky-Desktop-x86_64.AppImage && chmod +x Slinky-Desktop.AppImage && ./Slinky-Desktop.AppImage
 ```
 
 - O AppImage precisa do FUSE 2. No Ubuntu 22.04 ou mais novo: `sudo apt install libfuse2`. Sem ele, rode `./Slinky-Desktop.AppImage --appimage-extract-and-run`.
@@ -62,7 +66,7 @@ curl -L -o Slinky-Desktop.AppImage https://github.com/USUARIO/slinky-desktop/rel
 ### Do código-fonte (Windows e Linux)
 
 ```bash
-git clone https://github.com/USUARIO/slinky-desktop.git && cd slinky-desktop && npm install && npm start
+git clone https://github.com/GuiBertoldi/slinky-desktop.git && cd slinky-desktop && npm install && npm start
 ```
 
 No Linux, o Electron também precisa das bibliotecas gráficas do sistema. No Debian ou Ubuntu: `sudo apt install libgtk-3-0 libnss3 libasound2 libxss1 libxtst6 libgbm1`.
@@ -83,7 +87,15 @@ Para gerar os instaladores: `npm run dist` (Windows) ou `npm run dist:linux` (Li
 | `Ctrl+C` | Copia se houver texto selecionado, senão interrompe |
 | `Ctrl+V` | Cola |
 
-Para abrir um projeto, use **Abrir projeto…** ou arraste uma pasta para a tela inicial. As pastas recentes aparecem na lista e podem ser fixadas.
+**Como adicionar um projeto.** A lista de projetos começa vazia, e você mesmo monta a sua:
+
+1. Na tela inicial, clique em **Abrir projeto…** e escolha a pasta (ou arraste a pasta para a tela). Uma sessão do Claude abre nela.
+2. A pasta passa a aparecer em **Recentes**, com os botões **Nova**, **Retomar**, **Fixar** e **Esquecer**.
+3. Clique em **Fixar** para ela virar um bloco em **Projetos fixados**, sempre à mão. **Desafixar** a tira de lá.
+
+Para uma conversa fora de qualquer projeto, use **Nova sessão** (`Ctrl+T`) ou escreva a mensagem na tela inicial.
+
+A lista fica salva só no seu computador (`%APPDATA%\Slinky Desktop` no Windows, `~/.config/Slinky Desktop` no Linux).
 
 ## Como os dados do painel são obtidos
 
